@@ -1,0 +1,7 @@
+{
+  "name": "hdl-ldl-tools-box",
+  "private": true,
+  "description": "Excel 收案資料轉 PPT 統計表格與圖表的網頁工具",
+  "scripts": { "build": "python3 build.py" },
+  "devDependencies": { "pptxgenjs": "4.0.1", "xlsx": "0.18.5" }
+}

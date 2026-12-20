@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Excel → PPT 統計表格產生器</title>
+<style>
+  :root{--brown:#7A6150;--brown2:#A0826D;--ink:#4A3F35;--muted:#8C7F70;--line:#E3DACD;--bg:#F5F1EA;--card:#FBF9F5;--soft:#EFE8DD;--accent:#A0826D;--accentD:#86695A;--warn:#A0642A;--err:#A2453A;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:14px;letter-spacing:.02em;line-height:1.6}
+  header{background:var(--card);border-bottom:1px solid var(--line);padding:28px 40px 22px}
+  header h1{margin:0;font-size:21px;font-weight:500;color:var(--brown);letter-spacing:.12em}
+  header h1::before{content:"";display:inline-block;width:10px;height:10px;background:var(--brown2);margin-right:12px;vertical-align:2px}
+  header p{margin:8px 0 0;color:var(--muted);font-size:13px}
+  main{max-width:1500px;margin:0 auto;padding:32px 40px 90px}
+  section.step{background:var(--card);border:1px solid var(--line);border-radius:2px;padding:22px 28px;margin-bottom:24px}
+  section.step>h2{margin:0 0 16px;font-size:15px;font-weight:500;color:var(--brown);letter-spacing:.1em;padding-bottom:10px;border-bottom:1px solid var(--line)}
+  .row{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+  label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+  input:not([type]),input[type=text],input[type=number],select,textarea{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:2px;padding:6px 8px;background:#fff}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brown2);box-shadow:0 0 0 2px rgba(160,130,109,.18)}
+  input[type=checkbox]{accent-color:var(--accent)}
+  textarea{width:100%;resize:vertical}
+  button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:2px;padding:6px 14px;cursor:pointer;color:var(--ink);letter-spacing:.04em;transition:background .15s}
+  button:hover{background:var(--soft)}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.primary:hover{background:var(--accentD)}
+  button.big{font-size:15px;padding:11px 28px;letter-spacing:.1em}
+  button.icon{padding:3px 9px;font-size:12px}
+  button.danger{color:var(--err)}
+  .drop{border:1px dashed #C9B8A6;border-radius:2px;padding:30px;text-align:center;color:var(--muted);cursor:pointer;background:#fff}
+  .drop.over{background:var(--soft);border-color:var(--accent)}
+  .note{font-size:12px;color:var(--muted)}
+  .warn{color:var(--warn);font-size:12px}
+  .err{color:var(--err);font-size:12px}
+  .ok{color:#6B7F4E;font-size:12px}
+  .slidecard{border:1px solid var(--line);border-radius:2px;margin:18px 0;background:#fff}
+  .slidehead{display:flex;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--soft)}
+  .slidehead .num{font-weight:500;color:var(--brown);white-space:nowrap;letter-spacing:.08em}
+  .slidehead input{flex:1;font-weight:500}
+  .slidebody{display:grid;grid-template-columns:minmax(520px,1fr) 660px;gap:20px;padding:18px}
+  @media (max-width:1250px){.slidebody{grid-template-columns:1fr}}
+  .tbl{border:1px solid var(--line);border-radius:2px;padding:12px 14px;margin-bottom:12px;background:var(--card)}
+  .tbl .top{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:8px}
+  .tbl .top input.title{width:220px}
+  .rules{width:100%;border-collapse:collapse}
+  .rules td{padding:2px 3px}
+  .rules th{font-size:11px;color:var(--muted);font-weight:normal;text-align:left;padding:0 3px}
+  .rules input{width:100%}
+  .rules td.x{width:30px}
+  .result{margin-top:6px;font-size:12px}
+  .result table{border-collapse:collapse;margin-top:4px}
+  .result td,.result th{border:1px solid var(--line);padding:2px 8px;text-align:center}
+  .result th{background:var(--soft)}
+  .preview{position:sticky;top:10px;align-self:start}
+  .stage{width:640px;height:360px;position:relative;overflow:hidden;border:1px solid var(--line);border-radius:0;background:#F7F7F7 center/cover no-repeat;font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif}
+  .stage .el{position:absolute;overflow:hidden}
+  .stage table{border-collapse:collapse;table-layout:fixed}
+  .stage td{text-align:center;vertical-align:middle;font-weight:bold;border:1px solid #fff;padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stage .box{border:1px solid #B4C3DC;background:#EEF2F9;border-radius:12px}
+  .stage .sum p{margin:0;color:#002060;font-weight:bold;padding-left:1.1em;text-indent:-1.1em}
+  .hint{background:var(--soft);border-radius:2px;padding:10px 14px;font-size:12px;color:var(--ink);margin:8px 0}
+  .hint summary{cursor:pointer;color:var(--brown)}
+  code{background:#E8DFD2;border-radius:2px;padding:0 4px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chips label{border:1px solid var(--line);border-radius:2px;padding:2px 10px;font-size:12px;background:#fff;cursor:pointer}
+  .sticky-export{position:fixed;right:28px;bottom:24px;z-index:5;box-shadow:0 2px 10px rgba(74,63,53,.18)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Excel → PPT 統計表格產生器</h1>
+  <p>上傳收案 Excel，依欄位自動計算「分類／人數／百分比」，並套用範本樣式下載成 PowerPoint。所有計算都在這台電腦的瀏覽器內進行，資料不會上傳到任何地方。</p>
+</header>
+<main>
+  <section class="step">
+    <h2>步驟 1：上傳 Excel 檔</h2>
+    <div id="drop" class="drop">把 .xlsx 檔拖曳到這裡，或<b>點一下選擇檔案</b><input id="file" type="file" accept=".xlsx,.xls,.xlsm,.csv" hidden></div>
+    <div id="sheetBox" style="margin-top:12px"></div>
+  </section>
+
+  <section class="step">
+    <h2>步驟 2：設定每一頁投影片的表格</h2>
+    <div class="row" style="margin-bottom:6px">
+      <button id="addSlide">＋ 新增一頁投影片</button>
+      <button id="loadPreset">重設為預設的八頁表格</button>
+      <button id="exportCfg">匯出設定檔</button>
+      <button id="importCfgBtn">匯入設定檔</button><input id="importCfg" type="file" accept=".json" hidden>
+      <span class="note">設定會自動存在這台電腦的瀏覽器裡，下次打開會保留。</span>
+    </div>
+    <details class="hint"><summary><b>三種表格類型說明</b>（點開看）</summary>
+      <p><b>類別</b>：欄位中的每個值算一列，例如性別 1→男、0→女。按「抓取欄位所有值」可自動列出。</p>
+      <p><b>數值分組</b>：依數字範圍分組，規則是 <code>下限 ≤ 數值 &lt; 上限</code>，空白代表不設限。例如 TC 200–250 可設 下限 200、上限 251（整數資料）。像 <code>&lt;10</code> 這種文字會當作 10 計算。</p>
+      <p><b>自訂條件</b>：每列寫一個條件，可混合不同欄位。欄位名稱用中括號，例如 <code>[Statin] = 1</code>、<code>[Pre-gene test DLCN] &lt;= 3</code>、<code>[Statin] != 1 且 [Ezetimibe] != 1</code>。可用 <code>且</code>、<code>或</code>、括號，比較符號有 = != &gt; &gt;= &lt; &lt;=。空白格不符合任何條件。</p>
+      <p><b>圖表</b>：每個表格可加長條圖（顯示百分比，類別下方標人數）或圓餅圖，在 PPT 裡是可以直接編輯的圖表。標籤含「合計」的列不會畫進圖表。</p>
+      <p><b>分母 n</b>：預設為「該欄有填寫的人數」，可改成「全部人數」。百分比 = 人數 ÷ n。</p>
+    </details>
+    <div id="slides"></div>
+  </section>
+
+  <section class="step">
+    <h2>步驟 3：下載 PowerPoint</h2>
+    <div class="row">
+      <label class="f">檔名<input id="fname" type="text" style="width:260px"></label>
+      <label class="f">百分比小數位數<select id="dec"><option value="0">0 位（55%）</option><option value="1" selected>1 位（54.5%）</option><option value="2">2 位（54.55%）</option></select></label>
+      <label class="f">背景<select id="bgMode"><option value="tpl">範例 PPT 的背景</option><option value="none">白色背景</option><option value="custom">自訂背景圖片…</option></select></label>
+      <input id="bgFile" type="file" accept="image/*" hidden>
+      <label class="f">封面頁<select id="cover"><option value="1">加入封面</option><option value="0">不加</option></select></label>
+      <label class="f">封面標題<input id="coverTitle" type="text" style="width:220px"></label>
+    </div>
+    <p style="margin-top:14px"><button id="dl" class="primary big">下載 PowerPoint (.pptx)</button> <span id="dlMsg" class="note"></span></p>
+  </section>
+</main>
+<button id="dl2" class="primary sticky-export">下載 PPT</button>
+
+<script>/*__XLSX__*/</script>
+<script>/*__PPTX__*/</script>
+<script>
+const BG_TEMPLATE = "/*__BG__*/";
+const FONT = "Microsoft JhengHei";
+const C = {navy:"0C2340", sub:"1B365D", ink:"1E293B", h:"FFFFFF", r1:"F5F7FA", r2:"E6EBF5", boxFill:"EEF2F9", boxLine:"B4C3DC", sum:"002060"};
+const STORE = "xl2ppt-config-v4";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------------- 預設範本（依範例 PPT） ---------------- */
+function presetSlides(){
+  const S=presetSlidesBase();
+  const last=S[S.length-1];
+  if(last.fromPrev){ delete last.fromPrev; const fh=JSON.parse(JSON.stringify(S[S.length-2].tables[0])); fh.chart="pie"; fh.show="chart"; last.tables=[fh]; }
+  return S;
+}
+function presetSlidesBase(){
+  const B = (label,min,max)=>({label,min:min??"",max:max??""});
+  const K = (label,expr)=>({label,expr});
+  const meds = ["Statin","HIS","Ezetimibe","PCSK9 mab","BA","PCSK9 siRNA"].map(m=>`[${m}] != 1`).join(" 且 ");
+  return [
+    {title:"一、基本人口學特徵 (Demographics)", tables:[
+      {title:"性別分佈", type:"cat", col:"Sex", denom:"valid", cats:[{value:"1",label:"男"},{value:"0",label:"女"}]},
+      {title:"年齡層分佈", type:"num", col:"Age", denom:"valid", bins:[B("7-10歲",7,11),B("11-20歲",11,21),B("21-30歲",21,31),B("31-40歲",31,41),B("41-50歲",41,51),B("51-60歲",51,61),B("大於60歲",61,"")]}
+    ], summary:""},
+    {title:"二、體能與核心血脂指標 (BMI & TC)", tables:[
+      {title:"BMI 肥胖狀態分佈", type:"num", col:"BMI", denom:"valid", bins:[B("BMI < 18 (體重過輕)","",18),B("BMI 18-24 (體重正常)",18,24),B("BMI 24-27 (體重過重)",24,27),B("BMI >= 27 (體重肥胖)",27,"")]},
+      {title:"總膽固醇 (TC) 分佈", type:"num", col:"TC", denom:"valid", bins:[B("TC < 200","",200),B("TC 200-250",200,251),B("TC 251-300",251,301),B("TC > 300",301,"")]}
+    ], summary:""},
+    {title:"三、核心脂質指標分佈 (TG, LDL & HDL)", tables:[
+      {title:"三酸甘油酯", type:"num", col:"TG", denom:"valid", bins:[B("TG < 150","",150),B("TG 150-199",150,200),B("TG >= 200",200,"")]},
+      {title:"低密度脂蛋白", type:"num", col:"LDL-C", denom:"valid", bins:[B("LDL < 130","",130),B("LDL 130-200",130,201),B("LDL 201-250",201,251),B("LDL > 250",251,"")]}
+    ], summary:""},
+    {title:"四、代謝指標評估 (Glucose, HbA1C & Lp(a))", tables:[
+      {title:"糖化血色素", type:"num", col:"HbA1c", denom:"valid", bins:[B("< 5.7","",5.7),B("5.7-6.4",5.7,6.5),B(">= 6.5",6.5,"")]},
+      {title:"Lp(a)", type:"num", col:"Lp(a) (mg/dL)", denom:"valid", bins:[B("Lp(a) >= 30",30,""),B("Lp(a) < 30","",30)]}
+    ], summary:""},
+    {title:"五、臨床背景與家族史 (History & Medication)", tables:[
+      {title:"臨床風險與用藥史", type:"cond", col:"", denom:"all", conds:[K("Statin","[Statin] = 1"),K("Ezetimibe","[Ezetimibe] = 1"),K("尚未服藥",meds),K("Pre-gene test DLCN <= 3分","[Pre-gene test DLCN] <= 3"),K("Pre-gene test DLCN > 3分","[Pre-gene test DLCN] > 3")]},
+      {title:"家族史與既往史", type:"cond", col:"", denom:"all", conds:[K("早發性 ASCVD 家族史","[FHx of premature ASCVD] = 1"),K("家族性高膽固醇血症家族史","[FHx of FH] = 1"),K("家族史 LDL-C >= 190","[FHx of LDL-C ≥190 mg/dL] = 1"),K("Premature ASCVD 病史","[Premature ASCVD] = 1"),K("高血壓 (HTN) 病史","[HTN] = 1")]}
+    ], summary:""},
+    {title:"六、受試者基因型態分佈 (Genetic Testing)", tables:[
+      {title:"基因檢測結果分組", type:"cond", chart:"bar", show:"both", col:"", denom:"expr", denomExpr:"[報告*] = 1", conds:[K("無異常組","[報告正常] = 1"),K("FH 基因變異組","[報告異常:FH*] = 1"),K("ABCG5 / ABCG8 基因變異組","[報告異常:ABCG*] = 1"),K("基因異常合計","[報告異常*] = 1")]},
+      {title:"ABCG5 / ABCG8 基因變異類型", type:"cond", col:"", denom:"expr", denomExpr:"[報告異常:ABCG*] = 1", conds:[K("ABCG5 基因變異 (異合子)","[報告異常:ABCG5基因變異(異合子)] = 1"),K("ABCG8 基因變異","[報告異常:ABCG8基因變異] = 1")]}
+    ], summary:""},
+    {title:"七、FH 基因報告分析 (FH Variants)", tables:[
+      {title:"FH 基因變異類型", type:"cond", chart:"none", show:"both", col:"", denom:"expr", denomExpr:"[報告異常:FH*] = 1", hideZero:false, conds:[
+        K("FH Homozygous (LDLR 同合子變異)","[報告異常:FH Homozygous( LDLR 同合子變異)] = 1"),
+        K("FH Compound heterozygous (LDLR)","[報告異常:FH Compound heterozygous( LDLR 異合子變異)] = 1"),
+        K("FH heterozygous (LDLR 異合子變異)","[報告異常:FH heterozygous( LDLR 異合子變異)] = 1"),
+        K("FH heterozygous (APOB 異合子變異)","[報告異常:FH heterozygous (APOB 異合子變異)] = 1"),
+        K("FH heterozygous (APOB + ABCG5)","[報告異常:FH heterozygous (APOB 異合子變異+ABCG5 異合子變異)] = 1"),
+        K("FH Compound heterozygous (LDLR) + ABCG5","[報告異常:FH Compound heterozygous (LDLR 異合子變異)+ABCG5基因變異] = 1"),
+        K("FH heterozygous (LDLR) + ABCG5","[報告異常:FH heterozygous(LDLR 異合子變異)+ABCG5基因變異] = 1"),
+        K("FH heterozygous (LDLR) + ABCG8","[報告異常:FH heterozygous(LDLR 異合子變異)+ABCG8基因變異] = 1"),
+        K("FH heterozygous (APOB) + ABCG5 + ABCG8","[報告異常:FH heterozygous(APOB異合子變異)+ABCG5基因變異+ABCG8基因變異)] = 1")]}
+    ], summary:""},
+    {title:"八、FH 基因報告分析圖表及百分比", tables:[], summary:"", fromPrev:true}
+  ];
+}
+
+/* ---------------- 狀態 ---------------- */
+let wb=null, fileName="";
+let data = {headers:[], rows:[]};
+let cfg = loadCfg();
+let customBg = null;
+
+function defaultCfg(){ return {sheet:"", headerRow:0, keyCol:undefined, rowStart:"", rowEnd:"102", filterCol:"", filterVals:[], slides:presetSlides(), dec:1, bgMode:"tpl", cover:"1", coverTitle:"資料收集", fname:""}; }
+function loadCfg(){ try{ const c=JSON.parse(localStorage.getItem(STORE)); if(c&&c.slides) return Object.assign(defaultCfg(),c);}catch(e){} return defaultCfg(); }
+function saveCfg(){ try{ localStorage.setItem(STORE, JSON.stringify(cfg)); }catch(e){} }
+
+/* ---------------- 讀取 Excel ---------------- */
+const drop=$("#drop"), fileIn=$("#file");
+drop.onclick=()=>fileIn.click();
+drop.ondragover=e=>{e.preventDefault();drop.classList.add("over")};
+drop.ondragleave=()=>drop.classList.remove("over");
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove("over"); if(e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]);};
+fileIn.onchange=()=>{ if(fileIn.files[0]) readFile(fileIn.files[0]); };
+
+function readFile(f){
+  const r=new FileReader();
+  r.onload=()=>{
+    try{ wb=XLSX.read(new Uint8Array(r.result),{type:"array"}); }
+    catch(e){ $("#sheetBox").innerHTML=`<p class="err">無法讀取這個檔案：${esc(e.message)}</p>`; return; }
+    fileName=f.name;
+    if(!wb.SheetNames.includes(cfg.sheet)){
+      // 自動挑資料最多的工作表
+      let best=wb.SheetNames[0], bs=-1;
+      for(const n of wb.SheetNames){ const ref=wb.Sheets[n]["!ref"]; if(!ref) continue; const d=XLSX.utils.decode_range(ref); const s=(d.e.r+1)*(d.e.c+1); if(s>bs){bs=s;best=n;} }
+      cfg.sheet=best; cfg.headerRow=0;
+    }
+    loadSheet(true);
+  };
+  r.readAsArrayBuffer(f);
+}
+
+function aoaOf(name){ return XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:true,defval:null,blankrows:true}); }
+
+function guessHeaderRow(aoa){
+  let best=1, bs=-1;
+  for(let i=0;i<Math.min(10,aoa.length);i++){
+    const s=(aoa[i]||[]).filter(v=>typeof v==="string"&&v.trim()!=="").length;
+    if(s>bs){bs=s;best=i+1;}
+  }
+  return best;
+}
+
+function loadSheet(autoHeader){
+  if(!wb) return;
+  const aoa=aoaOf(cfg.sheet);
+  if(autoHeader || !cfg.headerRow) cfg.headerRow=guessHeaderRow(aoa);
+  const hr=aoa[cfg.headerRow-1]||[];
+  const width=Math.max(0,...aoa.map(r=>r.length));
+  const seen={}, headers=[];
+  for(let c=0;c<width;c++){
+    let h=hr[c]==null?"":String(hr[c]).replace(/\s+/g," ").trim();
+    if(!h) h="欄"+XLSX.utils.encode_col(c);
+    if(seen[h]){ seen[h]++; h=h+" ("+seen[h]+")"; } else seen[h]=1;
+    headers.push(h);
+  }
+  const rows=[];
+  for(let i=cfg.headerRow;i<aoa.length;i++){
+    const r=aoa[i]||[];
+    if(!r.some(v=>v!=null&&String(v).trim()!=="")) continue;
+    const o={}; headers.forEach((h,c)=>o[h]=r[c]); Object.defineProperty(o,"_row",{value:i+1}); rows.push(o);
+  }
+  data={headers,rows};
+  if(cfg.filterCol && !headers.includes(cfg.filterCol)){cfg.filterCol="";cfg.filterVals=[];}
+  if(cfg.keyCol===undefined || (cfg.keyCol && !headers.includes(cfg.keyCol))) cfg.keyCol=headers[0]||"";
+  saveCfg(); renderSheetBox(); renderSlides();
+}
+
+function filteredRows(){
+  let rows=data.rows;
+  const rs=parseInt(cfg.rowStart), re=parseInt(cfg.rowEnd);
+  if(!isNaN(rs)) rows=rows.filter(r=>r._row>=rs);
+  if(!isNaN(re)) rows=rows.filter(r=>r._row<=re);
+  if(cfg.keyCol && data.headers.includes(cfg.keyCol)) rows=rows.filter(r=>!isBlank(r[cfg.keyCol]));
+  if(!cfg.filterCol) return rows;
+  const set=new Set(cfg.filterVals);
+  return rows.filter(r=>set.has(keyOf(r[cfg.filterCol])));
+}
+
+function renderSheetBox(){
+  if(!wb){ $("#sheetBox").innerHTML=""; return; }
+  const vals = cfg.filterCol ? [...new Set(data.rows.map(r=>keyOf(r[cfg.filterCol])))].sort() : [];
+  $("#sheetBox").innerHTML=`
+    <div class="row">
+      <span class="ok">已讀取：${esc(fileName)}</span>
+      <label class="f">工作表<select id="sheetSel">${wb.SheetNames.map(n=>`<option ${n===cfg.sheet?"selected":""}>${esc(n)}</option>`).join("")}</select></label>
+      <label class="f">欄位名稱在第幾列<input id="hdrRow" type="number" min="1" value="${cfg.headerRow}" style="width:80px"></label>
+      <label class="f">分析範圍：從第幾列<input id="rStart" type="number" min="1" value="${esc(cfg.rowStart)}" placeholder="${cfg.headerRow+1}" style="width:80px"></label>
+      <label class="f">到第幾列（空白＝到最後）<input id="rEnd" type="number" min="1" value="${esc(cfg.rowEnd)}" placeholder="最後一列" style="width:110px"></label>
+      <label class="f">有效個案：此欄有填才算<select id="kcol"><option value="">（每一列都算）</option>${data.headers.map(h=>`<option ${h===cfg.keyCol?"selected":""}>${esc(h)}</option>`).join("")}</select></label>
+      <label class="f">只統計部分個案（選填）<select id="fcol"><option value="">全部個案</option>${data.headers.map(h=>`<option ${h===cfg.filterCol?"selected":""}>${esc(h)}</option>`).join("")}</select></label>
+      <span class="note">Excel 共 <b>${data.rows.length}</b> 列、${data.headers.length} 個欄位；目前統計 <b id="nNow">${filteredRows().length}</b> 位個案。</span>
+    </div>
+    <div class="note" style="margin-top:6px">「分析範圍」是 Excel 左邊的列號（含欄位名稱列），之後新增個案時，只要把「到第幾列」改大（或清空）再重新上傳即可，其他設定都會保留。「有效個案」用來排除合計列或空白列：例如選「身分別」，則身分別空白的列（如中間的合計列）不會被算進去。
+    </div>
+    ${cfg.filterCol?`<div style="margin-top:8px"><span class="note">勾選要納入的「${esc(cfg.filterCol)}」：</span><div class="chips" style="margin-top:4px">${vals.map(v=>`<label><input type="checkbox" class="fval" value="${esc(v)}" ${cfg.filterVals.includes(v)?"checked":""}> ${esc(v===""?"(空白)":v)} <span class="note">${data.rows.filter(r=>keyOf(r[cfg.filterCol])===v).length}</span></label>`).join("")}</div></div>`:""}`;
+  $("#sheetSel").onchange=e=>{cfg.sheet=e.target.value;cfg.filterCol="";cfg.filterVals=[];loadSheet(true);};
+  $("#hdrRow").onchange=e=>{cfg.headerRow=Math.max(1,+e.target.value||1);loadSheet(false);};
+  $("#rStart").onchange=e=>{cfg.rowStart=e.target.value;saveCfg();renderSheetBox();renderSlides();};
+  $("#rEnd").onchange=e=>{cfg.rowEnd=e.target.value;saveCfg();renderSheetBox();renderSlides();};
+  $("#kcol").onchange=e=>{cfg.keyCol=e.target.value; saveCfg(); renderSheetBox(); renderSlides();};
+  $("#fcol").onchange=e=>{cfg.filterCol=e.target.value; cfg.filterVals=cfg.filterCol?[...new Set(data.rows.map(r=>keyOf(r[cfg.filterCol])))]:[]; saveCfg(); renderSheetBox(); renderSlides();};
+  document.querySelectorAll(".fval").forEach(cb=>cb.onchange=()=>{cfg.filterVals=[...document.querySelectorAll(".fval:checked")].map(x=>x.value);saveCfg();$("#nNow").textContent=filteredRows().length;renderSlides();});
+}
+
+/* ---------------- 計算 ---------------- */
+function isBlank(v){ return v==null || (typeof v==="string" && v.trim()===""); }
+function keyOf(v){ if(isBlank(v)) return ""; if(typeof v==="number") return String(+v.toFixed(10)); if(typeof v==="boolean") return v?"1":"0"; return String(v).trim(); }
+function numOf(v){
+  if(isBlank(v)) return NaN;
+  if(typeof v==="number") return v;
+  if(typeof v==="boolean") return v?1:0;
+  const s=String(v).replace(/mg\/dL/i,"").replace(/[<>≤≥=,，\s]/g,"");
+  return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(s)?parseFloat(s):NaN;
+}
+function bound(x){ if(x===""||x==null) return null; const n=parseFloat(x); return isNaN(n)?null:n; }
+
+/* 條件式：[欄位] 運算子 值，可用 且/或/and/or/&&/||/括號/非 */
+function compileExpr(src, headers){
+  const toks=[]; let i=0; const s=String(src||"");
+  while(i<s.length){
+    const c=s[i];
+    if(/\s/.test(c)){i++;continue;}
+    if(c==="["){ const j=s.indexOf("]",i); if(j<0) throw "缺少右中括號 ]"; toks.push({t:"ref",v:s.slice(i+1,j).replace(/\s+/g," ").trim()}); i=j+1; continue; }
+    if(c==='"'||c==="'"||c==="「"){ const end=c==="「"?"」":c; const j=s.indexOf(end,i+1); if(j<0) throw "引號沒有關閉"; toks.push({t:"val",v:s.slice(i+1,j)}); i=j+1; continue; }
+    const two=s.slice(i,i+2);
+    if([">=","<=","!=","<>","==","&&","||","≥","≤","≠"].includes(two)||["≥","≤","≠"].includes(c)){
+      const op=["≥","≤","≠"].includes(c)?c:two; const map={"≥":">=","≤":"<=","≠":"!=","<>":"!=","==":"=","&&":"and","||":"or"};
+      const v=map[op]||op; toks.push(v==="and"||v==="or"?{t:v}:{t:"op",v}); i+=op.length; continue; }
+    if(c==="<"||c===">"||c==="="){ toks.push({t:"op",v:c}); i++; continue; }
+    if(c==="("||c==="（"){toks.push({t:"("});i++;continue;}
+    if(c===")"||c==="）"){toks.push({t:")"});i++;continue;}
+    if(c==="且"){toks.push({t:"and"});i++;continue;}
+    if(c==="或"){toks.push({t:"or"});i++;continue;}
+    if(c==="非"||c==="!"){toks.push({t:"not"});i++;continue;}
+    const m=s.slice(i).match(/^(and|or|not)\b/i);
+    if(m){toks.push({t:m[1].toLowerCase()});i+=m[1].length;continue;}
+    const w=s.slice(i).match(/^[^\s\[\]()（）<>=!≥≤≠且或"'「]+/);
+    if(w){ toks.push({t:"val",v:w[0]}); i+=w[0].length; continue; }
+    throw "看不懂的符號："+c;
+  }
+  let p=0; const refs=new Set();
+  const peek=()=>toks[p], eat=t=>{ if(!toks[p]||toks[p].t!==t) throw "條件格式不完整"; return toks[p++]; };
+  function or(){ let a=and(); while(peek()&&peek().t==="or"){p++; const b=and(), x=a; a=r=>x(r)||b(r);} return a; }
+  function and(){ let a=not(); while(peek()&&peek().t==="and"){p++; const b=not(), x=a; a=r=>x(r)&&b(r);} return a; }
+  function not(){ if(peek()&&peek().t==="not"){p++; const a=not(); return r=>!a(r);} return atom(); }
+  function operand(){ const t=toks[p++]; if(!t) throw "條件格式不完整"; if(t.t==="ref"){
+      if(t.v.includes("*")){ const re=new RegExp("^"+t.v.split("*").map(x=>x.replace(/[.+?^${}()|[\]\\]/g,"\\$&")).join(".*")+"$"); const hs=headers.filter(h=>re.test(h)); if(!hs.length) throw `找不到符合 [${t.v}] 的欄位`; hs.forEach(h=>refs.add(h)); return r=>({multi:hs.map(h=>r[h])}); }
+      if(!headers.includes(t.v)) throw `找不到欄位 [${t.v}]`; refs.add(t.v); return r=>r[t.v]; } if(t.t==="val"){ const v=t.v==="空白"?null:t.v; return ()=>v; } throw "條件格式不完整"; }
+  function atom(){
+    if(peek()&&peek().t==="("){p++; const a=or(); eat(")"); return a;}
+    const L=operand(); const o=eat("op").v; const R=operand();
+    return r=>{ const a=L(r), b=R(r); return (a&&a.multi)? a.multi.some(v=>cmp(v,o,b)) : cmp(a,o,b); };
+  }
+  if(!toks.length) throw "請輸入條件";
+  const f=or(); if(p<toks.length) throw "條件格式不完整";
+  return {fn:f, refs:[...refs]};
+}
+function cmp(a,op,b){
+  if(b===null){ const bl=isBlank(a); return op==="="?bl:op==="!="?!bl:false; }
+  if(isBlank(a)) return false;
+  const na=numOf(a), nb=numOf(b);
+  if(!isNaN(na)&&!isNaN(nb)&&/^[\s<>≤≥=]*-?[\d.]+/.test(String(b))){
+    switch(op){case "=":return na===nb;case "!=":return na!==nb;case ">":return na>nb;case ">=":return na>=nb;case "<":return na<nb;case "<=":return na<=nb;}
+  }
+  const sa=keyOf(a), sb=String(b).trim();
+  switch(op){case "=":return sa===sb;case "!=":return sa!==sb;case ">":return sa>sb;case ">=":return sa>=sb;case "<":return sa<sb;case "<=":return sa<=sb;}
+  return false;
+}
+
+function computeTable(t){
+  const res=computeTableRaw(t);
+  if(t.hideZero && !res.noData) res.body=res.body.filter(b=>b[1]!=="0");
+  return res;
+}
+function computeTableRaw(t){
+  let rows=filteredRows(); const res={body:[],n:0,notes:[],errors:[]};
+  if(t.denom==="expr"){ try{ const c=compileExpr(t.denomExpr,data.headers); rows=rows.filter(r=>{try{return c.fn(r);}catch(e){return false;}}); }catch(e){ if(wb) res.errors.push("分母條件："+e); } }
+  if(!wb){ res.noData=true; }
+  const dec=+cfg.dec;
+  const pct=(k,n)=> n? (k/n*100).toFixed(dec)+"%" : "-";
+  if(t.type==="cond"){
+    const comp=(t.conds||[]).map(c=>{ try{ return compileExpr(c.expr,data.headers);}catch(e){ if(wb) res.errors.push(`「${c.label}」：${e}`); return null; } });
+    let n=rows.length;
+    if(t.denom==="valid"){ const refs=new Set(comp.flatMap(c=>c?c.refs:[])); n=rows.filter(r=>[...refs].every(h=>!isBlank(r[h]))).length; }
+    res.n=n;
+    (t.conds||[]).forEach((c,i)=>{ const k=comp[i]?rows.filter(r=>{try{return comp[i].fn(r);}catch(e){return false;}}).length:0; res.body.push([c.label,wb?String(k):"–",wb?pct(k,n):"–"]); });
+    return res;
+  }
+  const col=t.col;
+  if(wb && !data.headers.includes(col)){ res.errors.push(col?`找不到欄位「${col}」，請重新選擇`:"請選擇欄位"); }
+  const ok=wb && data.headers.includes(col);
+  const vals=ok?rows.map(r=>r[col]):[];
+  const valid=vals.filter(v=>!isBlank(v));
+  const missing=vals.length-valid.length;
+  res.n = t.denom==="all"?vals.length:valid.length;
+  if(t.type==="cat"){
+    const counted=new Set();
+    (t.cats||[]).forEach(c=>{ const key=String(c.value).trim(); counted.add(key); const k=valid.filter(v=>keyOf(v)===key).length; res.body.push([c.label||key, ok?String(k):"–", ok?pct(k,res.n):"–"]); });
+    if(ok){ const other=valid.filter(v=>!counted.has(keyOf(v))); if(other.length) res.notes.push(`有 ${other.length} 筆的值沒有列在表中（${[...new Set(other.map(keyOf))].slice(0,6).join("、")}）`); }
+  } else {
+    const nums=valid.map(numOf); const bad=nums.filter(isNaN).length; let used=0;
+    if(t.denom!=="all") res.n=valid.length-bad;
+    (t.bins||[]).forEach(b=>{ const lo=bound(b.min), hi=bound(b.max); const k=nums.filter(x=>!isNaN(x)&&(lo==null||x>=lo)&&(hi==null||x<hi)).length; used+=k; res.body.push([b.label, ok?String(k):"–", ok?pct(k,res.n):"–"]); });
+    if(ok){ const inRange=nums.filter(x=>!isNaN(x)).length; if(used>inRange) res.notes.push("分組範圍有重疊，有個案被重複計算"); else if(used<inRange) res.notes.push(`有 ${inRange-used} 筆數值不在任何分組範圍內`); if(bad) res.notes.push(`有 ${bad} 筆不是數字（${[...new Set(valid.filter(v=>isNaN(numOf(v))).map(keyOf))].slice(0,4).join("、")}），未計入分組${t.denom==="all"?"":"也不算在 n 內"}`); }
+  }
+  if(ok && missing) res.notes.push(`空白 ${missing} 筆${t.denom==="all"?"（仍算在分母內）":"（不算在 n 內）"}`);
+  return res;
+}
+
+/* ---------------- 版面計算（預覽與 PPT 共用，單位：英吋） ---------------- */
+function textW(s,pt){ let w=0; for(const ch of String(s)) w+= /[\u2E80-\uFFFF]/.test(ch)?1.05:0.6; return w*pt/72; }
+function chartRows(r,type){ return r.body.filter(b=>!/合計|總計/.test(b[0]) && !isNaN(+b[1]) && (type!=="pie"||+b[1]>0)); }
+function fitSummary(sl,bx,by,bw,bh,L){
+  const paras=sl.summary.split(/\n+/).map(s=>s.trim()).filter(Boolean);
+  let pt=17;
+  for(;pt>=10;pt--){ const cpl=(bw-0.55)*72/pt; const lines=paras.reduce((a,p)=>a+Math.ceil(textW(p,72)/cpl),0); const need=lines*pt*1.3/72+paras.length*0.08+0.3; if(need<=bh) break; }
+  if(pt<10){pt=10; L.warn=(L.warn?L.warn+" ":"")+"重點摘要文字太長，可能超出框框。";}
+  L.box={x:bx,y:by,w:bw,h:bh,paras,pt};
+}
+function layoutSlide(sl, results){
+  const L={title:{x:0.92,y:0.58,w:7.4,h:0.46}, blocks:[], charts:[], box:null, warn:""};
+  const items=results.map((r,i)=>({r,t:sl.tables[i]}));
+  const tblItems=items.filter(x=>x.t.show!=="chart" || !x.t.chart || x.t.chart==="none");
+  const chartItems=items.filter(x=>x.t.chart && x.t.chart!=="none");
+  const hasSum=!!(sl.summary||"").trim();
+  const top=1.08, bottom=5.32, subH=0.33, gap=0.12;
+  const k=tblItems.length;
+  const hasRight = hasSum || (k>0 && chartItems.length>0);
+  if(k){
+    const R=tblItems.reduce((a,x)=>a+x.r.body.length+1,0);
+    let rowH=Math.min(0.32,(bottom-top-k*subH-(k-1)*gap)/Math.max(R,1));
+    if(rowH<0.17){ L.warn="這頁的表格列數太多，可能放不下，建議拆成兩頁。"; rowH=0.17; }
+    let fpt=Math.max(8,Math.min(14,Math.round(rowH*72*0.56)));
+    const need=Math.max(1.2,...tblItems.map(x=>Math.max(...["分類",...x.r.body.map(b=>b[0])].map(s=>textW(s,fpt)))+0.3));
+    const tW = hasRight?3.95:Math.min(7.9,Math.max(3.6,need+2.0));
+    if(need>tW-1.6){ fpt=Math.max(8,Math.floor(fpt*(tW-1.6-0.3)/(need-0.3)));}
+    let y=top;
+    tblItems.forEach(({r,t})=>{
+      const lw=Math.min(need,tW-1.6), other=(tW-lw)/2;
+      const spt=Math.max(11,Math.min(16,Math.floor(16*(tW+0.2)/(textW("■ "+t.title,16)+textW(` (n=${r.n})`,11)+0.15))));
+      L.blocks.push({sub:{x:0.92,y,w:tW+0.6,h:subH,text:t.title,n:r.n,pt:spt}, table:{x:0.99,y:y+subH,w:tW,colW:[lw,other,other],rowH,fpt,res:r}});
+      y+=subH+rowH*(r.body.length+1)+gap;
+    });
+  }
+  // 圖表區域
+  let cx,cw,cy=1.1,ch=bottom-1.1;
+  if(k){ cx=5.15; cw=4.25; if(hasSum && chartItems.length){ ch=bottom-1.1-1.55; } }
+  else { cx=0.75; cw=hasSum?4.6:8.5; }
+  if(chartItems.length){
+    const each=(ch-(chartItems.length-1)*0.1)/chartItems.length;
+    chartItems.forEach(({r,t},i)=>{
+      const rows=chartRows(r,t.chart);
+      L.charts.push({type:t.chart,x:cx,y:cy+i*(each+0.1),w:cw,h:each,title:`${t.title} (n=${r.n})`,labels:rows.map(b=>b[0]),counts:rows.map(b=>+b[1]),pcts:rows.map(b=>r.n?(+b[1])/r.n*100:0)});
+    });
+  }
+  if(hasSum){
+    if(k && chartItems.length) fitSummary(sl,cx,bottom-1.45,cw,1.45,L);
+    else if(k||chartItems.length) fitSummary(sl,k?4.85:5.55,1.35,k?4.3:3.8,3.55,L);
+    else fitSummary(sl,1.0,1.35,8.0,3.55,L);
+  }
+  return L;
+}
+
+/* ---------------- 投影片編輯畫面 ---------------- */
+function colOptions(sel){ const hs=data.headers.length?data.headers:(sel?[sel]:[]); let o=`<option value="">（選擇欄位）</option>`; if(sel&&!hs.includes(sel)) o+=`<option selected value="${esc(sel)}">${esc(sel)}（找不到）</option>`; return o+hs.map(h=>`<option ${h===sel?"selected":""} value="${esc(h)}">${esc(h)}</option>`).join(""); }
+
+function tableEditor(t,si,ti,n){
+  const P=`${si}.${ti}`;
+  let rules="";
+  if(t.type==="cat"){
+    rules=`<table class="rules"><tr><th style="width:110px">Excel 中的值</th><th>表格上顯示</th><th></th></tr>${(t.cats||[]).map((c,ri)=>`<tr><td><input data-b="cats.${ri}.value" value="${esc(c.value)}"></td><td><input data-b="cats.${ri}.label" value="${esc(c.label)}"></td><td class="x"><button class="icon danger" data-a="delRow" data-r="${ri}" title="刪除">✕</button></td></tr>`).join("")}</table>
+      <button class="icon" data-a="addRow">＋ 新增一列</button> <button class="icon" data-a="fetchCats">抓取欄位所有值</button>`;
+  } else if(t.type==="num"){
+    rules=`<table class="rules"><tr><th>表格上顯示</th><th style="width:80px">下限（含）</th><th style="width:80px">上限（不含）</th><th></th></tr>${(t.bins||[]).map((b,ri)=>`<tr><td><input data-b="bins.${ri}.label" value="${esc(b.label)}"></td><td><input data-b="bins.${ri}.min" value="${esc(b.min)}" placeholder="不設限"></td><td><input data-b="bins.${ri}.max" value="${esc(b.max)}" placeholder="不設限"></td><td class="x"><button class="icon danger" data-a="delRow" data-r="${ri}" title="刪除">✕</button></td></tr>`).join("")}</table>
+      <button class="icon" data-a="addRow">＋ 新增一列</button>`;
+  } else {
+    rules=`<table class="rules"><tr><th style="width:38%">表格上顯示</th><th>條件（欄位用 [ ] 括起來）</th><th></th></tr>${(t.conds||[]).map((c,ri)=>`<tr><td><input data-b="conds.${ri}.label" value="${esc(c.label)}"></td><td><input data-b="conds.${ri}.expr" value="${esc(c.expr)}" list="hdrlist"></td><td class="x"><button class="icon danger" data-a="delRow" data-r="${ri}" title="刪除">✕</button></td></tr>`).join("")}</table>
+      <button class="icon" data-a="addRow">＋ 新增一列</button>`;
+  }
+  return `<div class="tbl" data-p="${P}">
+    <div class="top">
+      <label class="f">表格標題<input class="title" data-b="title" value="${esc(t.title)}"></label>
+      <label class="f">類型<select data-b="type" data-rerender="1"><option value="cat" ${t.type==="cat"?"selected":""}>類別</option><option value="num" ${t.type==="num"?"selected":""}>數值分組</option><option value="cond" ${t.type==="cond"?"selected":""}>自訂條件</option></select></label>
+      ${t.type!=="cond"?`<label class="f">Excel 欄位<select data-b="col" style="max-width:220px">${colOptions(t.col)}</select></label>`:""}
+      <label class="f">分母 n<select data-b="denom"><option value="valid" ${t.denom==="valid"?"selected":""}>有填寫的人數</option><option value="all" ${t.denom==="all"?"selected":""}>全部人數</option><option value="expr" ${t.denom==="expr"?"selected":""}>符合條件的人數…</option></select></label>
+      ${t.denom==="expr"?`<label class="f" style="flex:1;min-width:200px">分母條件（只統計符合的個案）<input data-b="denomExpr" value="${esc(t.denomExpr||"")}"></label>`:""}
+      <label class="f">圖表<select data-b="chart" data-rerender="1"><option value="none" ${!t.chart||t.chart==="none"?"selected":""}>不加圖表</option><option value="bar" ${t.chart==="bar"?"selected":""}>長條圖</option><option value="pie" ${t.chart==="pie"?"selected":""}>圓餅圖</option></select></label>
+      ${t.chart&&t.chart!=="none"?`<label class="f">顯示<select data-b="show"><option value="both" ${t.show!=="chart"?"selected":""}>表格＋圖表</option><option value="chart" ${t.show==="chart"?"selected":""}>只放圖表</option></select></label>`:""}
+      <label class="f" style="flex-direction:row;align-items:center;gap:4px;padding-bottom:6px"><input type="checkbox" data-b="hideZero" ${t.hideZero?"checked":""}>隱藏 0 人的列</label>
+      <span style="flex:1"></span>
+      <button class="icon" data-a="tUp" title="上移">↑</button><button class="icon" data-a="tDown" title="下移">↓</button><button class="icon danger" data-a="tDel">刪除表格</button>
+    </div>
+    ${rules}
+    <div class="result" id="res-${si}-${ti}"></div>
+  </div>`;
+}
+
+function renderSlides(){
+  const box=$("#slides");
+  box.innerHTML = `<datalist id="hdrlist">${data.headers.map(h=>`<option value="[${esc(h)}] = 1">`).join("")}</datalist>` + cfg.slides.map((sl,si)=>`
+    <div class="slidecard" data-s="${si}">
+      <div class="slidehead"><span class="num">第 ${si+1} 頁</span><input data-sb="title" value="${esc(sl.title)}" placeholder="投影片標題">
+        <button class="icon" data-sa="up">↑</button><button class="icon" data-sa="down">↓</button><button class="icon" data-sa="dup">複製</button><button class="icon danger" data-sa="del">刪除此頁</button></div>
+      <div class="slidebody">
+        <div>
+          ${sl.tables.map((t,ti)=>tableEditor(t,si,ti)).join("")}
+          ${sl.tables.length<3?`<button data-sa="addTable">＋ 新增表格到這一頁</button>`:`<span class="note">一頁最多放 3 個表格。</span>`}
+          <div style="margin-top:12px"><label class="f">右側重點摘要（每一行是一個重點；留空就不放摘要框）<textarea rows="5" data-sb="summary">${esc(sl.summary)}</textarea></label>
+          <button class="icon" data-sa="autoSum">依表格自動產生摘要草稿</button></div>
+        </div>
+        <div class="preview"><div class="note" style="margin-bottom:4px">預覽</div><div class="stage" id="stage-${si}"></div><div id="warn-${si}" class="warn"></div></div>
+      </div>
+    </div>`).join("") + (cfg.slides.length?"":`<p class="note">目前沒有投影片，請按「新增一頁投影片」。</p>`);
+  cfg.slides.forEach((_,si)=>updateSlide(si));
+}
+
+function updateSlide(si){
+  const sl=cfg.slides[si]; if(!sl) return;
+  const results=sl.tables.map(t=>computeTable(t));
+  results.forEach((r,ti)=>{
+    const el=document.getElementById(`res-${si}-${ti}`); if(!el) return;
+    if(r.noData){ el.innerHTML=`<span class="note">上傳 Excel 後會顯示計算結果。</span>`; return; }
+    el.innerHTML = `<span class="note">n = ${r.n}</span> ` + r.errors.map(e=>`<div class="err">⚠ ${esc(e)}</div>`).join("") + r.notes.map(e=>`<div class="warn">※ ${esc(e)}</div>`).join("");
+  });
+  const L=layoutSlide(sl,results);
+  const stage=document.getElementById(`stage-${si}`); if(stage) stage.innerHTML=stageHTML(sl,L);
+  if(stage) stage.style.backgroundImage = bgUrl()?`url("${bgUrl()}")`:"none";
+  if(stage) stage.style.backgroundColor = "#fff";
+  const w=document.getElementById(`warn-${si}`); if(w) w.textContent=L.warn;
+}
+
+const PAL=["5B9BD5","ED7D31","A5A5A5","FFC000","4472C4","70AD47","264478","9E480E","636363","997300"];
+const PX=64, ptpx=pt=>pt/72*PX;
+function chartSVG(c){
+  const W=c.w*PX, H=c.h*PX, fs=ptpx(9);
+  let s=`<svg width="${W}" height="${H}" style="font-family:inherit"><text x="${W/2}" y="${fs+3}" text-anchor="middle" font-size="${ptpx(11)}" font-weight="bold" fill="#${C.sub}">${esc(c.title)}</text>`;
+  if(!c.counts.length) return s+"</svg>";
+  if(c.type==="bar"){
+    const top=fs*3.2, bot=H-fs*3.2, left=fs*2.5, right=W-6, n=c.counts.length, bw=(right-left)/n;
+    const mx=Math.max(...c.pcts,1);
+    s+=`<line x1="${left}" y1="${bot}" x2="${right}" y2="${bot}" stroke="#888"/>`;
+    c.pcts.forEach((v,i)=>{ const bh=(bot-top)*v/mx, x=left+i*bw+bw*0.2;
+      s+=`<rect x="${x}" y="${bot-bh}" width="${bw*0.6}" height="${bh}" fill="#${PAL[0]}"/><text x="${x+bw*0.3}" y="${bot-bh-3}" text-anchor="middle" font-size="${fs}">${v.toFixed(+cfg.dec)}%</text>
+      <text x="${x+bw*0.3}" y="${bot+fs+2}" text-anchor="middle" font-size="${fs}">${esc(c.labels[i]).slice(0,14)}</text><text x="${x+bw*0.3}" y="${bot+2*fs+4}" text-anchor="middle" font-size="${fs}">(n=${c.counts[i]})</text>`; });
+  } else {
+    const cy=H/2+fs, R=Math.min(H-fs*4,W*0.5)/2, cx=R+12; const tot=c.counts.reduce((a,b)=>a+b,0)||1; let a0=-Math.PI/2;
+    c.counts.forEach((v,i)=>{ const a1=a0+v/tot*2*Math.PI; if(v>0){ const big=a1-a0>Math.PI?1:0; const p=(a)=>`${cx+R*Math.cos(a)},${cy+R*Math.sin(a)}`;
+      s+= v===tot?`<circle cx="${cx}" cy="${cy}" r="${R}" fill="#${PAL[i%PAL.length]}"/>`:`<path d="M${cx},${cy} L${p(a0)} A${R},${R} 0 ${big} 1 ${p(a1)} Z" fill="#${PAL[i%PAL.length]}" stroke="#fff"/>`;
+      const am=(a0+a1)/2; if(v/tot>0.05) s+=`<text x="${cx+R*0.62*Math.cos(am)}" y="${cy+R*0.62*Math.sin(am)+3}" text-anchor="middle" font-size="${fs}" fill="#fff" font-weight="bold">${(v/tot*100).toFixed(0)}%</text>`; } a0=a1; });
+    const lx=cx+R+14; c.labels.forEach((l,i)=>{ const y=cy-c.labels.length*fs*0.65+i*fs*1.3; s+=`<rect x="${lx}" y="${y-fs+2}" width="${fs*0.8}" height="${fs*0.8}" fill="#${PAL[i%PAL.length]}"/><text x="${lx+fs}" y="${y}" font-size="${fs}">${esc(l)}</text>`; });
+  }
+  return s+"</svg>";
+}
+function stageHTML(sl,L){
+  const pos=o=>`left:${o.x*PX}px;top:${o.y*PX}px;width:${o.w*PX}px;height:${o.h*PX}px`;
+  let h=`<div class="el" style="${pos(L.title)};font-size:${ptpx(21)}px;font-weight:bold;color:#${C.navy};padding:2px 6px;white-space:nowrap">${esc(sl.title)}</div>`;
+  L.blocks.forEach(b=>{
+    h+=`<div class="el" style="${pos(b.sub)};color:#${C.sub};font-weight:bold;font-size:${ptpx(b.sub.pt)}px;padding:2px 6px;white-space:nowrap">■ ${esc(b.sub.text)} <span style="font-size:${ptpx(11)}px">(n=${b.sub.n})</span></div>`;
+    const t=b.table; const rows=[["分類","人數","百分比"],...t.res.body];
+    h+=`<div class="el" style="left:${t.x*PX}px;top:${t.y*PX}px;width:${t.w*PX}px"><table style="width:${t.w*PX}px">${t.colW.map(w=>`<col style="width:${w*PX}px">`).join("")}${rows.map((r,ri)=>`<tr style="height:${t.rowH*PX}px">${r.map(c=>`<td style="font-size:${ptpx(t.fpt)}px;background:#${ri===0?C.navy:(ri%2?C.r1:C.r2)};color:#${ri===0?C.h:C.ink}">${esc(c)}</td>`).join("")}</tr>`).join("")}</table></div>`;
+  });
+  L.charts.forEach(c=>{ h+=`<div class="el" style="${pos(c)}">${chartSVG(c)}</div>`; });
+  if(L.box){ const b=L.box;
+    h+=`<div class="el box" style="${pos(b)}"></div><div class="el sum" style="left:${(b.x+0.22)*PX}px;top:${b.y*PX}px;width:${(b.w-0.4)*PX}px;height:${b.h*PX}px;display:flex;flex-direction:column;justify-content:center;gap:${0.1*PX}px;font-size:${ptpx(b.pt)}px;line-height:1.25">${b.paras.map(p=>`<p>■ ${esc(p)}</p>`).join("")}</div>`; }
+  return h;
+}
+
+function autoSummary(sl){
+  const lines=[];
+  sl.tables.forEach(t=>{
+    const r=computeTable(t); if(!r.body.length||r.noData) return;
+    if(t.type==="cond"){ lines.push(`${t.title}：`+r.body.map(b=>`${b[0]} ${b[2]}`).join("、")+"。"); return; }
+    const top=[...r.body].sort((a,b)=>(+b[1])-(+a[1]))[0];
+    lines.push(`${t.title}以「${top[0]}」最多，共 ${top[1]} 人 (${top[2]})。`);
+  });
+  return lines.join("\n\n");
+}
+
+/* 事件：輸入 */
+function getTable(el){ const p=el.closest(".tbl")?.dataset.p; if(!p) return null; const [si,ti]=p.split(".").map(Number); return {si,ti,t:cfg.slides[si].tables[ti]}; }
+function setPath(o,path,v){ const k=path.split("."); let x=o; for(let i=0;i<k.length-1;i++) x=x[isNaN(k[i])?k[i]:+k[i]]; x[k[k.length-1]]=v; }
+$("#slides").addEventListener("input",e=>{
+  const el=e.target;
+  if(el.dataset.sb){ const si=+el.closest(".slidecard").dataset.s; cfg.slides[si][el.dataset.sb]=el.value; saveCfg(); updateSlide(si); return; }
+  if(el.dataset.b && el.tagName!=="SELECT"){ const g=getTable(el); setPath(g.t,el.dataset.b,el.type==="checkbox"?el.checked:el.value); saveCfg(); updateSlide(g.si); }
+});
+$("#slides").addEventListener("change",e=>{
+  const el=e.target; if(el.tagName!=="SELECT"||!el.dataset.b) return;
+  const g=getTable(el); setPath(g.t,el.dataset.b,el.value);
+  const t=g.t;
+  if(el.dataset.b==="type"){ t.cats=t.cats||[]; t.bins=t.bins||[]; t.conds=t.conds||[];
+    if(t.type==="cat"&&!t.cats.length) fetchCats(t);
+    if(t.type==="num"&&!t.bins.length) t.bins=[{label:"",min:"",max:""}];
+    if(t.type==="cond"&&!t.conds.length) t.conds=[{label:"",expr:t.col?`[${t.col}] = 1`:""}];
+    saveCfg(); renderSlides(); return; }
+  if(el.dataset.b==="denom"||el.dataset.b==="chart"){ saveCfg(); renderSlides(); return; }
+  if(el.dataset.b==="col" && t.type==="cat" && !(t.cats||[]).length){ fetchCats(t); saveCfg(); renderSlides(); return; }
+  saveCfg(); updateSlide(g.si);
+});
+function fetchCats(t){
+  if(!wb||!data.headers.includes(t.col)) return;
+  const vals=[...new Set(filteredRows().map(r=>keyOf(r[t.col])).filter(v=>v!==""))];
+  vals.sort((a,b)=>{const x=+a,y=+b; return (!isNaN(x)&&!isNaN(y))?x-y:a.localeCompare(b,"zh-Hant");});
+  const old=new Map((t.cats||[]).map(c=>[String(c.value),c.label]));
+  t.cats=vals.slice(0,40).map(v=>({value:v,label:old.get(v)??v}));
+}
+$("#slides").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  const card=b.closest(".slidecard"); const si=card?+card.dataset.s:-1;
+  if(b.dataset.sa){
+    const S=cfg.slides, a=b.dataset.sa;
+    if(a==="up"&&si>0) [S[si-1],S[si]]=[S[si],S[si-1]];
+    if(a==="down"&&si<S.length-1) [S[si+1],S[si]]=[S[si],S[si+1]];
+    if(a==="dup") S.splice(si+1,0,JSON.parse(JSON.stringify(S[si])));
+    if(a==="del"){ if(!confirmDel()) return; S.splice(si,1); }
+    if(a==="addTable") S[si].tables.push({title:"新表格",type:"cat",col:"",denom:"valid",cats:[],bins:[],conds:[]});
+    if(a==="autoSum") S[si].summary=autoSummary(S[si]);
+    saveCfg(); renderSlides(); return;
+  }
+  if(b.dataset.a){
+    const g=getTable(b); const t=g.t, T=cfg.slides[g.si].tables, a=b.dataset.a;
+    const listKey=t.type==="cat"?"cats":t.type==="num"?"bins":"conds";
+    if(a==="addRow"){ t[listKey]=t[listKey]||[]; t[listKey].push(listKey==="cats"?{value:"",label:""}:listKey==="bins"?{label:"",min:"",max:""}:{label:"",expr:""}); }
+    if(a==="delRow") t[listKey].splice(+b.dataset.r,1);
+    if(a==="fetchCats") fetchCats(t);
+    if(a==="tUp"&&g.ti>0) [T[g.ti-1],T[g.ti]]=[T[g.ti],T[g.ti-1]];
+    if(a==="tDown"&&g.ti<T.length-1) [T[g.ti+1],T[g.ti]]=[T[g.ti],T[g.ti+1]];
+    if(a==="tDel") T.splice(g.ti,1);
+    saveCfg(); renderSlides();
+  }
+});
+function confirmDel(){ return window.confirm("確定要刪除這一頁投影片嗎？"); }
+
+$("#addSlide").onclick=()=>{ cfg.slides.push({title:"新投影片",tables:[{title:"新表格",type:"cat",col:"",denom:"valid",cats:[],bins:[],conds:[]}],summary:""}); saveCfg(); renderSlides(); };
+$("#loadPreset").onclick=()=>{ if(!window.confirm("要把投影片設定重設為預設的八頁表格嗎？目前的設定會被取代。")) return; cfg.slides=presetSlides(); saveCfg(); renderSlides(); };
+$("#exportCfg").onclick=()=>{ const blob=new Blob([JSON.stringify({slides:cfg.slides,dec:cfg.dec,coverTitle:cfg.coverTitle},null,2)],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="表格設定.json"; a.click(); };
+$("#importCfgBtn").onclick=()=>$("#importCfg").click();
+$("#importCfg").onchange=e=>{ const f=e.target.files[0]; if(!f) return; f.text().then(s=>{ try{ const o=JSON.parse(s); if(!Array.isArray(o.slides)) throw 0; Object.assign(cfg,o); saveCfg(); syncOpts(); renderSlides(); }catch(err){ alert("這不是有效的設定檔"); } }); e.target.value=""; };
+
+/* ---------------- 匯出選項 ---------------- */
+function bgUrl(){ if(cfg.bgMode==="tpl") return "data:image/jpeg;base64,"+BG_TEMPLATE; if(cfg.bgMode==="custom"&&customBg) return customBg; return ""; }
+function syncOpts(){ $("#dec").value=cfg.dec; $("#bgMode").value=cfg.bgMode==="custom"&&!customBg?"tpl":cfg.bgMode; $("#cover").value=cfg.cover; $("#coverTitle").value=cfg.coverTitle; $("#fname").value=cfg.fname||defaultName(); }
+function defaultName(){ const d=new Date(); return `資料收集_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}`; }
+$("#dec").onchange=e=>{cfg.dec=+e.target.value;saveCfg();renderSlides();};
+$("#cover").onchange=e=>{cfg.cover=e.target.value;saveCfg();};
+$("#coverTitle").oninput=e=>{cfg.coverTitle=e.target.value;saveCfg();};
+$("#fname").oninput=e=>{cfg.fname=e.target.value;saveCfg();};
+$("#bgMode").onchange=e=>{ if(e.target.value==="custom"){ $("#bgFile").click(); return; } cfg.bgMode=e.target.value; saveCfg(); renderSlides(); };
+$("#bgFile").onchange=e=>{ const f=e.target.files[0]; if(!f){ syncOpts(); return; } const r=new FileReader(); r.onload=()=>{ customBg=r.result; cfg.bgMode="custom"; renderSlides(); }; r.readAsDataURL(f); };
+
+/* ---------------- 產生 PPT ---------------- */
+async function download(){
+  const msg=$("#dlMsg");
+  if(!wb){ msg.innerHTML=`<span class="err">請先在步驟 1 上傳 Excel 檔。</span>`; window.scrollTo({top:0,behavior:"smooth"}); return; }
+  const errs=[]; cfg.slides.forEach((sl,si)=>sl.tables.forEach(t=>computeTable(t).errors.forEach(e=>errs.push(`第 ${si+1} 頁「${t.title}」：${e}`))));
+  if(errs.length && !window.confirm("以下表格有問題，仍要下載嗎？\n\n"+errs.join("\n"))) return;
+  const pptx=new PptxGenJS(); pptx.layout="LAYOUT_16x9"; pptx.title=cfg.coverTitle||"資料收集";
+  const bg=bgUrl(); const bgData=bg?bg.replace(/^data:/,""):null;
+  const mk=()=>{ const s=pptx.addSlide(); if(bgData) s.background={data:bgData}; else s.background={color:"FFFFFF"}; return s; };
+  if(cfg.cover==="1"){
+    const s=mk();
+    s.addText(cfg.coverTitle||"資料收集",{x:0.34,y:0.9,w:9.3,h:2.2,fontFace:FONT,fontSize:40,bold:true,color:C.navy,align:"center",valign:"bottom"});
+    const n=filteredRows().length;
+    s.addText(`${fileName.replace(/\.[^.]+$/,"")}${cfg.filterCol?`（${cfg.filterCol}：${cfg.filterVals.join("、")}）`:""}　n=${n}`,{x:0.34,y:3.15,w:9.3,h:0.6,fontFace:FONT,fontSize:13,color:C.sub,align:"center",valign:"top"});
+  }
+  for(const sl of cfg.slides){
+    const results=sl.tables.map(t=>computeTable(t)); const L=layoutSlide(sl,results); const s=mk();
+    s.addText(sl.title,{x:L.title.x,y:L.title.y,w:L.title.w,h:L.title.h,fontFace:FONT,fontSize:21,bold:true,color:C.navy,valign:"middle",margin:[3,6,3,6]});
+    L.blocks.forEach(b=>{
+      s.addText([{text:"■ "+b.sub.text+" ",options:{fontSize:b.sub.pt}},{text:`(n=${b.sub.n})`,options:{fontSize:11}}],{x:b.sub.x,y:b.sub.y,w:b.sub.w,h:b.sub.h,fontFace:FONT,bold:true,color:C.sub,valign:"middle",margin:[2,6,2,6]});
+      const t=b.table;
+      const head=["分類","人數","百分比"].map(x=>({text:x,options:{fill:{color:C.navy},color:C.h}}));
+      const body=t.res.body.map((r,ri)=>r.map(x=>({text:String(x),options:{fill:{color:ri%2?C.r2:C.r1},color:C.ink}})));
+      s.addTable([head,...body],{x:t.x,y:t.y,w:t.w,colW:t.colW,rowH:Array(body.length+1).fill(t.rowH),fontFace:FONT,fontSize:t.fpt,bold:true,align:"center",valign:"middle",border:{type:"solid",pt:1,color:"FFFFFF"},margin:[1,3,1,3],autoPage:false});
+    });
+    L.charts.forEach(c=>{
+      const common={x:c.x,y:c.y,w:c.w,h:c.h,showTitle:true,title:c.title,titleFontFace:FONT,titleFontSize:12,titleColor:C.sub,fontFace:FONT};
+      if(c.type==="bar"){
+        s.addChart(pptx.ChartType.bar,[{name:"百分比",labels:c.labels.map((l,i)=>`${l}\n(n=${c.counts[i]})`),values:c.pcts.map(v=>+v.toFixed(+cfg.dec))}],Object.assign(common,{barDir:"col",chartColors:[PAL[0]],barGapWidthPct:80,showValue:true,dataLabelFormatCode:(+cfg.dec?'0.'+"0".repeat(+cfg.dec):'0')+'"%"',dataLabelPosition:"outEnd",dataLabelFontSize:11,dataLabelFontFace:FONT,catAxisLabelFontSize:10,catAxisLabelRotate:0,catAxisLabelFontFace:FONT,valAxisLabelFontSize:9,valAxisLabelFormatCode:'0"%"',valAxisMinVal:0,valGridLine:{style:"none"},showLegend:false}));
+      } else {
+        s.addChart(pptx.ChartType.pie,[{name:"人數",labels:c.labels,values:c.counts}],Object.assign(common,{chartColors:PAL.slice(0,Math.max(c.counts.length,1)),showPercent:true,showValue:false,showLegend:true,legendPos:"r",legendFontSize:9,legendFontFace:FONT,dataLabelColor:"1E293B",dataLabelFontSize:10,dataLabelFontBold:true,dataLabelPosition:"outEnd",dataLabelFormatCode:(+cfg.dec?'0.'+"0".repeat(+cfg.dec):'0')+"%",firstSliceAng:0}));
+      }
+    });
+    if(L.box){ const b=L.box;
+      s.addShape(pptx.ShapeType.roundRect,{x:b.x,y:b.y,w:b.w,h:b.h,fill:{color:C.boxFill},line:{color:C.boxLine,width:1.1},rectRadius:0.18});
+      s.addText(b.paras.map(p=>({text:p,options:{bullet:{code:"25A0"},breakLine:true,paraSpaceAfter:Math.round(b.pt*0.5)}})),{x:b.x+0.15,y:b.y+0.05,w:b.w-0.3,h:b.h-0.1,fontFace:FONT,fontSize:b.pt,bold:true,color:C.sum,valign:"middle",lineSpacingMultiple:1.1});
+    }
+  }
+  const name=(cfg.fname||defaultName()).replace(/\.pptx$/i,"")+".pptx";
+  msg.textContent="產生中…";
+  await pptx.writeFile({fileName:name});
+  msg.innerHTML=`<span class="ok">已下載 ${esc(name)}</span>`;
+}
+$("#dl").onclick=download; $("#dl2").onclick=download;
+
+syncOpts(); renderSlides();
+</script>
+</body>
+</html>
