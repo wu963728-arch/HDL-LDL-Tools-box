@@ -191,21 +191,42 @@ drop.onclick=()=>fileIn.click();
 drop.ondragover=e=>{e.preventDefault();drop.classList.add("over")};
 drop.ondragleave=()=>drop.classList.remove("over");
 drop.ondrop=e=>{e.preventDefault();drop.classList.remove("over"); if(e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]);};
-fileIn.onchange=()=>{ if(fileIn.files[0]) readFile(fileIn.files[0]); };
+fileIn.onchange=()=>{ const f=fileIn.files[0]; fileIn.value=""; if(f) readFile(f); }; // 清空，才能重新選同一個檔名的新版 Excel
+
+function showErr(msg){ $("#sheetBox").innerHTML=`<p class="err">${esc(msg)}</p>`; }
+
+/* 只保留真的有內容的範圍：有些 Excel 套過格式或刪過資料，範圍會延伸到第 1048576 列，整張展開會讓網頁當掉 */
+function trimSheet(ws){
+  if(!ws || !ws["!ref"]) return;
+  let maxR=-1, maxC=-1;
+  for(const k in ws){
+    if(k[0]==="!") continue;
+    const c=ws[k]; if(!c || c.v==null || (typeof c.v==="string" && c.v.trim()==="")) continue;
+    const a=XLSX.utils.decode_cell(k); if(a.r>maxR) maxR=a.r; if(a.c>maxC) maxC=a.c;
+  }
+  const d=XLSX.utils.decode_range(ws["!ref"]);
+  if(maxR<0){ ws["!ref"]=XLSX.utils.encode_range({s:d.s,e:d.s}); return; }
+  d.e.r=Math.min(d.e.r,maxR); d.e.c=Math.min(d.e.c,maxC);
+  ws["!ref"]=XLSX.utils.encode_range(d);
+}
 
 function readFile(f){
+  $("#sheetBox").innerHTML=`<p class="note">正在讀取 ${esc(f.name)}…</p>`;
   const r=new FileReader();
+  r.onerror=()=>showErr(`無法開啟「${f.name}」。如果檔案正在 Excel 裡編輯或還在雲端同步，請先存檔關閉後再試一次。`);
   r.onload=()=>{
-    try{ wb=XLSX.read(new Uint8Array(r.result),{type:"array"}); }
-    catch(e){ $("#sheetBox").innerHTML=`<p class="err">無法讀取這個檔案：${esc(e.message)}</p>`; return; }
-    fileName=f.name;
-    if(!wb.SheetNames.includes(cfg.sheet)){
-      // 自動挑資料最多的工作表
-      let best=wb.SheetNames[0], bs=-1;
-      for(const n of wb.SheetNames){ const ref=wb.Sheets[n]["!ref"]; if(!ref) continue; const d=XLSX.utils.decode_range(ref); const s=(d.e.r+1)*(d.e.c+1); if(s>bs){bs=s;best=n;} }
-      cfg.sheet=best; cfg.headerRow=0;
-    }
-    loadSheet(true);
+    try{
+      wb=XLSX.read(new Uint8Array(r.result),{type:"array"});
+      wb.SheetNames.forEach(n=>trimSheet(wb.Sheets[n]));
+      fileName=f.name;
+      if(!wb.SheetNames.includes(cfg.sheet)){
+        // 自動挑資料最多的工作表
+        let best=wb.SheetNames[0], bs=-1;
+        for(const n of wb.SheetNames){ const ref=wb.Sheets[n]["!ref"]; if(!ref) continue; const d=XLSX.utils.decode_range(ref); const s=(d.e.r+1)*(d.e.c+1); if(s>bs){bs=s;best=n;} }
+        cfg.sheet=best; cfg.headerRow=0;
+      }
+      loadSheet(true);
+    }catch(e){ console.error(e); wb=null; showErr(`無法讀取這個檔案：${e.message||e}`); }
   };
   r.readAsArrayBuffer(f);
 }
@@ -226,7 +247,7 @@ function loadSheet(autoHeader){
   const aoa=aoaOf(cfg.sheet);
   if(autoHeader || !cfg.headerRow) cfg.headerRow=guessHeaderRow(aoa);
   const hr=aoa[cfg.headerRow-1]||[];
-  const width=Math.max(0,...aoa.map(r=>r.length));
+  const width=aoa.reduce((m,r)=>Math.max(m,r?r.length:0),0);
   const seen={}, headers=[];
   for(let c=0;c<width;c++){
     let h=hr[c]==null?"":String(hr[c]).replace(/\s+/g," ").trim();
