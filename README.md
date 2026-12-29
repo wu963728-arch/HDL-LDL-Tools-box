@@ -22,3 +22,11 @@
 
 ## 部署
 Vercel 直接部署這個 repository 的根目錄（靜態網站，不需建置指令）。
+
+# 個案收案編碼工具（/intake/）
+
+選擇個案來源並填入收案資料，自動產生個案代碼，可匯入既有《個案管理工作簿》並匯出依來源分類的 Excel。
+
+- 編碼：來源（S 學校篩檢／C 門診篩檢／A 門診成人）＋收案民國年 3 碼－流水號 3 碼－親屬碼（F 父／M 母／S1 手足）。
+- 資料只存在使用者的瀏覽器（localStorage），不會上傳。請勿把含個案資料的 Excel 放進這個 repository。
+- 原始碼在 `src/intake.html`，修改後執行 `npm install` 與 `python3 build_intake.py`，會重新產生 `intake/index.html`。

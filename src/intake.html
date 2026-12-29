@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>個案收案編碼工具</title>
+<meta name="claude:search" content="高血脂與基因篩檢的收案編碼工具。選擇學校篩檢、門診篩檢或門診成人來源並填入收案資料，即自動產生個案代碼與家屬代碼，並可匯入、匯出依來源分類的 Excel。淺咖啡色日式簡約表單介面。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light;--brown:#6B5344;--accent:#8A6B57;--accentD:#6F5445;--ink:#40362D;--muted:#756859;--line:#DDD2C3;--bg:#F5F1EA;--card:#FCFAF6;--soft:#EDE5D9;--err:#9C3B31;--warn:#8A5316;--ok:#566B3B}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+header,main{max-width:1240px;margin:0 auto;padding-inline:24px}
+header{padding-block:26px 18px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{margin:0;font-size:28px;line-height:1.25;font-weight:600;color:var(--brown)}
+h2{margin:0 0 14px;font-size:19px;font-weight:600;color:var(--brown)}
+p{margin:0}.note{font-size:14px;color:var(--muted)}
+button,input,select{font:inherit;color:inherit;min-height:44px;border:1px solid var(--line);border-radius:3px;background:#fff}
+button{padding:8px 16px;cursor:pointer}button:hover:not(:disabled){background:var(--soft)}button:disabled{opacity:.45;cursor:not-allowed}
+input,select{width:100%;padding:8px 10px}
+:focus-visible{outline:3px solid #C09A7E;outline-offset:1px}
+.pri{background:var(--accent);border-color:var(--accent);color:#fff}.pri:hover:not(:disabled){background:var(--accentD)}
+.link{border:0;background:none;padding:6px 8px;text-decoration:underline;text-underline-offset:3px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:24px;margin-bottom:24px}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 360px;padding:0;overflow:hidden}
+.form{padding:24px}
+.code{background:var(--accentD);color:#fff;padding:28px 24px;display:flex;flex-direction:column;gap:14px}
+.code output{font-size:42px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.code .parts{font-size:15px;line-height:1.7;white-space:pre-line}
+.code .big{min-height:56px;font-size:19px;font-weight:600;background:#fff;color:var(--accentD);border:0;margin-top:auto}
+.code .big:hover:not(:disabled){background:var(--soft)}
+fieldset{border:0;margin:0 0 20px;padding:0}legend{padding:0;font-weight:600;margin-bottom:8px}
+.seg{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}.seg.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.seg button{min-height:52px;font-size:17px}.seg.src button{min-height:76px;font-size:19px;font-weight:600;line-height:1.3}
+.seg small{display:block;font-size:14px;font-weight:400}
+button[aria-pressed=true],button[aria-pressed=true]:hover:not(:disabled){background:var(--accent);border-color:var(--accent);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px}
+label.f{display:block;font-weight:600;font-size:15px}label.f input,label.f select{font-weight:400;font-size:16px;margin-top:4px}
+.hint{display:block;font-weight:400;font-size:14px;color:var(--muted);min-height:22px}.bad{color:var(--err)}
+.msg{padding:12px 16px;border-radius:3px;margin-bottom:20px;background:var(--soft);font-size:15px}.msg.e{background:#F6E1DC;color:#7D2B22}.msg.w{background:#F7E9CF;color:#6D3F0C}
+.done{border:2px solid var(--ok);background:#F3F5EA}.done strong{font-size:30px;font-variant-numeric:tabular-nums;margin-right:6px}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) 190px 160px;gap:10px;margin:14px 0}
+.tabs button[aria-pressed=false]{background:transparent}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:start;font-size:14px;color:var(--muted);font-weight:600;border-bottom:2px solid var(--line);padding:8px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:6px 8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+td.name{font-weight:700}tr.fam td.name{padding-inline-start:26px;font-weight:500}.miss{color:var(--warn);font-size:14px}
+.empty{padding:36px 0;text-align:center;color:var(--muted)}
+dialog{border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink);width:min(620px,calc(100vw - 32px));padding:24px;max-height:85vh;overflow:auto}
+dialog::backdrop{background:rgba(64,54,45,.45)}dialog ul{padding-inline-start:20px;font-size:15px;margin:8px 0;max-height:220px;overflow:auto}
+@media(max-width:900px){.work{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){header,main{padding-inline:16px}.form,.panel:not(.work){padding:16px}.grid,.tools{grid-template-columns:minmax(0,1fr)}.seg{gap:6px}.seg button{padding:6px 4px;font-size:15px}.seg.src button{font-size:16px}.seg.four{grid-template-columns:repeat(2,minmax(0,1fr))}.code output{font-size:36px}td.name,th:first-child{position:sticky;left:0;background:var(--card)}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>個案收案編碼工具</h1><p class="note">學童及家屬高血脂與基因篩檢｜資料只存在這台電腦的瀏覽器，不會上傳</p></div>
+  <div class="row"><button id="bImport">匯入既有 Excel</button><button id="bExport" class="pri">匯出 Excel</button><input id="file" type="file" accept=".xlsx" hidden></div>
+</header>
+<main>
+  <div id="demoBar" class="msg w" hidden><div class="row"><span>示範模式：以下都是虛構資料，和正式收案分開存放。</span><button id="bDemoOff">回到正式收案</button></div></div>
+  <div id="storeBar" class="msg e" hidden>這個瀏覽器無法儲存資料，關掉頁面後個案會消失。請改用 Chrome 或 Edge 的一般視窗，或在離開前匯出 Excel。</div>
+  <div id="msg" class="msg" role="status" hidden></div>
+  <section id="done" class="panel done" aria-live="polite" hidden></section>
+
+  <section class="panel work" id="work">
+    <form class="form" id="form" autocomplete="off" novalidate>
+      <h2 id="formTitle">新個案收案</h2>
+      <fieldset id="fsSrc"><legend>個案來源</legend>
+        <div class="seg src" id="src">
+          <button type="button" data-v="S">學校篩檢<small>S 開頭</small></button>
+          <button type="button" data-v="C">門診篩檢<small>C 開頭</small></button>
+          <button type="button" data-v="A">門診成人<small>A 開頭</small></button>
+        </div></fieldset>
+      <fieldset id="fsRel"><legend>身分</legend>
+        <div class="seg four" id="rel">
+          <button type="button" data-v="">學童</button><button type="button" data-v="F">父親</button><button type="button" data-v="M">母親</button><button type="button" data-v="S">手足</button>
+        </div></fieldset>
+      <div class="grid">
+        <label class="f" id="lIndex" style="grid-column:1/-1">關聯指標學童代碼<input id="index" list="indexList" placeholder="輸入或選擇，例如 S115-001"><datalist id="indexList"></datalist><span class="hint" id="hIndex"></span></label>
+        <label class="f">收案日期（民國年月日）<input id="date" inputmode="numeric" placeholder="例如 1151229"><span class="hint" id="hDate"></span></label>
+        <label class="f">出生年月日（民國年月日）<input id="birth" inputmode="numeric" placeholder="例如 1050512"><span class="hint" id="hBirth"></span></label>
+        <label class="f">性別<select id="sex"><option value="">請選擇</option><option>男</option><option>女</option></select><span class="hint"></span></label>
+        <label class="f">就讀學校／學籍階段<input id="school" list="schoolList"><datalist id="schoolList"></datalist><span class="hint"></span></label>
+        <label class="f">基因檢測同意狀態<select id="consent"><option value="">請選擇</option><option>已同意並採檢</option><option>同意待採檢</option><option>未同意/婉拒</option><option>不適用</option></select><span class="hint"></span></label>
+        <label class="f">初篩 LDL-C（mg/dL）<input id="ldl" inputmode="decimal"><span class="hint" id="hLdl"></span></label>
+      </div>
+      <p class="note">只有收案日期必填，其他欄位可以之後再按「編輯」補上。</p>
+    </form>
+    <aside class="code">
+      <span id="codeLabel">這位個案的代碼會是</span>
+      <output id="code">請選來源</output>
+      <p class="parts" id="parts"></p>
+      <button class="big" id="save" type="submit" form="form">確認編碼</button>
+      <button id="cancelEdit" type="button" hidden>取消編輯</button>
+    </aside>
+  </section>
+
+  <section class="panel">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">已編碼個案</h2><span class="note" id="pending"></span></div>
+    <div class="row tabs" id="tabs" style="margin-top:12px"></div>
+    <div class="tools"><input id="q" type="search" placeholder="搜尋代碼、學校或生日" aria-label="搜尋"><select id="fy" aria-label="收案年度"></select><select id="fm" aria-label="資料完整度"><option value="">全部資料</option><option value="1">只看資料未填齊</option></select></div>
+    <div id="list"></div>
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="link" id="bDemo">用示範資料試用</button><button class="link bad" id="bClear">清除這台電腦的資料</button></div>
+  </section>
+</main>
+<dialog id="dlg"></dialog>
+<script>/*__EXCELJS__*/</script>
+<script>
+/*CORE*/
+const SRC={S:{n:'學校篩檢',child:'學童'},C:{n:'門診篩檢',child:'孩童'},A:{n:'門診成人',child:'個案'}};
+const REL={F:'父親',M:'母親',S:'手足'};
+const CONSENT=['已同意並採檢','同意待採檢','未同意/婉拒','不適用'];
+const CODE_RE=/^([SCA])(\d{3})-(\d{3})(?:-(F|M|S[1-9]\d*))?$/;
+const LIMIT=1500;
+function parseCode(c){const m=CODE_RE.exec(c);if(!m||m[1]==='A'&&m[4]||m[3]==='000')return null;return{src:m[1],year:+m[2],serial:+m[3],rel:m[4]||'',index:`${m[1]}${m[2]}-${m[3]}`}}
+function roleOf(src,rel){return src==='A'?'門診成人個案':SRC[src].n+(rel?REL[rel[0]]:SRC[src].child)}
+// 民國日期：可輸入 1151229、710819、115/12/29；回傳數字 1151229 或 null
+function parseRoc(v){
+  const s=String(v??'').trim().replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));
+  let y,m,d,x;
+  if(x=/^(\d{2,3})\s*[\/.\-年]\s*(\d{1,2})\s*[\/.\-月]\s*(\d{1,2})\s*日?$/.exec(s))[y,m,d]=[+x[1],+x[2],+x[3]];
+  else if(x=/^(\d{2,3})(\d{2})(\d{2})$/.exec(s))[y,m,d]=[+x[1],+x[2],+x[3]];
+  else return null;
+  const t=new Date(y+1911,m-1,d);
+  if(y<1||t.getMonth()!==m-1||t.getDate()!==d)return null;
+  return y*10000+m*100+d;
+}
+const toRoc=t=>(t.getFullYear()-1911)*10000+(t.getMonth()+1)*100+t.getDate();
+const rocYear=n=>Math.floor(n/10000);
+const rocText=n=>n?`民國 ${rocYear(n)} 年 ${Math.floor(n/100)%100} 月 ${n%100} 日`:'';
+const p3=n=>String(n).padStart(3,'0');
+// 流水號：同來源、同收案年度取最大號 +1；作廢號碼不再使用
+function nextIndexCode(db,src,year){
+  let max=0;
+  for(const c of [...db.rows.map(r=>r.code),...db.voided]){const p=parseCode(c);if(p&&p.src===src&&p.year===year)max=Math.max(max,p.serial)}
+  if(max>=999)return{error:`${SRC[src].n}民國 ${year} 年的流水號已用到 999，無法再編碼`};
+  return{code:`${src}${p3(year)}-${p3(max+1)}`};
+}
+function nextFamilyCode(db,index,rel){
+  if(rel!=='S'){const code=`${index}-${rel}`;return db.rows.some(r=>r.code===code)?{error:`${index} 的${REL[rel]}已經編碼過了（${code}）`}:{code}}
+  let max=0;for(const c of [...db.rows.map(r=>r.code),...db.voided]){const p=parseCode(c);if(p&&p.index===index&&p.rel[0]==='S')max=Math.max(max,+p.rel.slice(1))}
+  return{code:`${index}-S${max+1}`};
+}
+function sortRows(rows){const o={'':0,F:1,M:2,S:3},s={S:0,C:1,A:2};
+  return rows.map(r=>[parseCode(r.code),r]).sort(([a],[b])=>s[a.src]-s[b.src]||a.year-b.year||a.serial-b.serial||o[a.rel[0]||'']-o[b.rel[0]||'']||(+a.rel.slice(1)||0)-(+b.rel.slice(1)||0)).map(x=>x[1])}
+const missing=r=>[['sex','性別'],['birth','生日'],['school','學校'],['consent','同意狀態'],['ldl','LDL-C']].filter(([k])=>!(k==='school'&&r.code[0]==='A')&&(r[k]===''||r[k]==null)).map(x=>x[1]);
+const FIELDS=['date','sex','birth','school','consent','ldl'];
+const FN={date:'收案日期',sex:'性別',birth:'生日',school:'學校',consent:'同意狀態',ldl:'初篩 LDL-C'};
+
+/* ---- Excel 讀寫 ---- */
+const HEAD=['個案代碼','收案民國年度','收案日期\n(YYYMMDD)','身分角色','關聯指標學童代碼','性別','出生年月日\n(YYYMMDD)','就讀學校／學籍階段','基因檢測同意狀態','初篩 LDL-C\n(mg/dL)'];
+const FONT='Microsoft JhengHei',THIN={style:'thin',color:{argb:'FFCBD5E0'}},BORDER={top:THIN,left:THIN,bottom:THIN,right:THIN};
+function headRow(row){row.height=34;row.eachCell(c=>{c.font={name:FONT,bold:true,size:11,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF2B6CB0'}};c.alignment={horizontal:'center',vertical:'middle',wrapText:true};c.border=BORDER})}
+function titles(ws,a,b,cols){ws.addRow([a]);ws.addRow([b]);ws.mergeCells(1,1,1,cols);ws.mergeCells(2,1,2,cols);ws.getCell('A1').font={name:FONT,bold:true,size:14};ws.getCell('A2').font={name:FONT,size:10,color:{argb:'FF4A5568'}};ws.getCell('A2').alignment={wrapText:true,vertical:'middle'};ws.getRow(2).height=32}
+function caseSheet(wb,name,title,rows){
+  const ws=wb.addWorksheet(name,{views:[{state:'frozen',ySplit:3,xSplit:1}]});
+  titles(ws,title,`共 ${rows.length} 人。A～J 欄與《個案管理工作簿》的「個案主檔」相同，可直接複製貼上。`,10);
+  headRow(ws.addRow(HEAD));
+  for(const r of rows){const p=parseCode(r.code);
+    const x=ws.addRow([r.code,rocYear(r.date),r.date,roleOf(p.src,p.rel),p.src==='A'?null:p.index,r.sex||null,r.birth||null,r.school||null,r.consent||null,r.ldl===''||r.ldl==null?null:r.ldl]);
+    for(let i=1;i<=10;i++){const c=x.getCell(i);c.font={name:FONT,size:11,bold:i===1};c.border=BORDER;c.alignment={horizontal:'center',vertical:'middle'}}}
+  [14,13,13,16,18,8,13,22,16,13].forEach((w,i)=>ws.getColumn(i+1).width=w);
+  ws.autoFilter={from:{row:3,column:1},to:{row:Math.max(3,3+rows.length),column:10}};
+  return ws;
+}
+async function buildXlsx(db){
+  const wb=new ExcelJS.Workbook(),rows=sortRows(db.rows),of=k=>rows.filter(r=>r.code[0]===k);
+  caseSheet(wb,'個案主檔','個案主檔（全部來源）',rows);
+  caseSheet(wb,'學校篩檢','學校篩檢個案與家屬（S）',of('S'));
+  caseSheet(wb,'門診篩檢','門診篩檢個案與家屬（C）',of('C'));
+  caseSheet(wb,'門診成人','門診成人個案（A）',of('A'));
+  const ws=wb.addWorksheet('來源統計',{views:[{state:'frozen',ySplit:3}]});
+  const roles=['學校篩檢學童','學校篩檢父親','學校篩檢母親','學校篩檢手足','門診篩檢孩童','門診篩檢父親','門診篩檢母親','門診篩檢手足','門診成人個案'];
+  titles(ws,'個案來源統計（依收案民國年度）','家屬依家屬本人的收案日期計入年度。數字為公式，會隨「個案主檔」工作表更新。',11);
+  headRow(ws.addRow(['收案民國年度',...roles,'合計']));
+  const years=[...new Set(rows.map(r=>rocYear(r.date)))].sort((a,b)=>a-b),end=3+LIMIT,L=i=>String.fromCharCode(65+i);
+  const cnt=(y,ro)=>rows.filter(r=>{const p=parseCode(r.code);return rocYear(r.date)===y&&roleOf(p.src,p.rel)===ro}).length;
+  years.forEach((y,i)=>{const n=4+i,v=roles.map(ro=>cnt(y,ro));
+    ws.addRow([y,...v.map((x,j)=>({formula:`COUNTIFS('個案主檔'!$B$4:$B$${end},$A${n},'個案主檔'!$D$4:$D$${end},"${roles[j]}")`,result:x})),{formula:`SUM(B${n}:J${n})`,result:v.reduce((a,b)=>a+b,0)}])});
+  if(years.length){const n=4+years.length;ws.addRow(['合計',...Array.from({length:10},(_,j)=>({formula:`SUM(${L(j+1)}4:${L(j+1)}${n-1})`,result:j<9?years.reduce((a,y)=>a+cnt(y,roles[j]),0):rows.length}))])}
+  ws.eachRow((r,i)=>{if(i>3)r.eachCell(c=>{c.font={name:FONT,size:11,bold:i===4+years.length};c.border=BORDER;c.alignment={horizontal:'center'}})});
+  ws.columns.forEach((c,i)=>c.width=i?14:14);
+  if(db.voided.length){const w=wb.addWorksheet('作廢代碼');titles(w,'作廢代碼','這些號碼不再使用。匯入時會讀取本表，請勿刪除。',3);headRow(w.addRow(['作廢代碼']));db.voided.forEach(c=>w.addRow([c]));w.getColumn(1).width=18}
+  return wb.xlsx.writeBuffer();
+}
+function cellVal(c){let v=c.value;if(v&&typeof v==='object'){if(v instanceof Date)return v;if('result'in v)v=v.result;else if(v.richText)v=v.richText.map(t=>t.text).join('');else if('text'in v)v=v.text;else v=null}return typeof v==='string'?v.trim():v}
+const readDate=v=>v instanceof Date?toRoc(new Date(v.getUTCFullYear(),v.getUTCMonth(),v.getUTCDate())):parseRoc(v);
+async function readXlsx(buf){
+  const wb=new ExcelJS.Workbook();await wb.xlsx.load(buf);
+  const ws=wb.getWorksheet('個案主檔');if(!ws)throw new Error('找不到「個案主檔」工作表');
+  let h=0,col={};const norm=s=>String(s??'').replace(/\s/g,'');
+  for(let i=1;i<=10&&!h;i++){const r=ws.getRow(i);if(norm(cellVal(r.getCell(1)))==='個案代碼'){h=i;for(let j=1;j<=30;j++){const t=norm(cellVal(r.getCell(j)));for(const [k,p] of [['date','收案日期'],['role','身分角色'],['sex','性別'],['birth','出生年月日'],['school','就讀學校'],['consent','基因檢測同意'],['ldl','初篩LDL']])if(t.startsWith(p))col[k]=j}}}
+  if(!h||!col.date)throw new Error('「個案主檔」裡找不到「個案代碼」或「收案日期」欄位');
+  const rows=[],skip=[],warn=[],seen=new Set();
+  ws.eachRow((r,i)=>{if(i<=h)return;const code=String(cellVal(r.getCell(1))??'').toUpperCase();if(!code||code.startsWith('THIS IS FOR'))return;
+    const g=k=>col[k]?cellVal(r.getCell(col[k])):null,p=parseCode(code);
+    if(!p)return skip.push(`第 ${i} 列「${code}」不符合編碼規則`);
+    if(seen.has(code))return skip.push(`第 ${i} 列 ${code} 重複出現`);
+    const date=readDate(g('date'));if(!date)return skip.push(`第 ${i} 列 ${code} 的收案日期無法辨識`);
+    seen.add(code);
+    const role=g('role');if(role&&role!==roleOf(p.src,p.rel))warn.push(`${code} 的身分角色「${role}」與代碼不符，以代碼為準`);
+    if(!p.rel&&rocYear(date)!==p.year)warn.push(`${code} 的收案日期是民國 ${rocYear(date)} 年，與代碼年度不同`);
+    const bv=g('birth'),birth=bv==null||bv===''?'':readDate(bv);if(birth===null)warn.push(`${code} 的生日「${bv}」無法辨識，已留空`);
+    const lv=g('ldl'),ldl=lv==null||lv===''?'':Number(lv);if(Number.isNaN(ldl))warn.push(`${code} 的初篩 LDL-C「${lv}」不是數字，已留空`);
+    const sex=g('sex')||'',consent=g('consent')||'';
+    if(sex&&!['男','女'].includes(sex))warn.push(`${code} 的性別「${sex}」無法辨識，已留空`);
+    if(consent&&!CONSENT.includes(consent))warn.push(`${code} 的同意狀態「${consent}」不在選項內，已留空`);
+    rows.push({code,date,sex:['男','女'].includes(sex)?sex:'',birth:birth||'',school:String(g('school')??''),consent:CONSENT.includes(consent)?consent:'',ldl:Number.isNaN(ldl)?'':ldl});
+  });
+  for(const r of rows){const p=parseCode(r.code);if(p.rel&&!seen.has(p.index))warn.push(`${r.code} 找不到指標學童 ${p.index}`)}
+  const voided=[],vs=wb.getWorksheet('作廢代碼');if(vs)vs.eachRow(r=>{const c=String(cellVal(r.getCell(1))??'');if(parseCode(c))voided.push(c)});
+  return{rows,skip,warn,voided};
+}
+/*END*/
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let demo=location.hash==='#demo',storeOK=true,db,src='',rel='',editing=null,dateTouched=false,dupOK='',tab='',shown=200,lastAdded=null;
+const key=()=>'hl-intake-v1'+(demo?'-demo':'');
+const DEMO={rows:[
+ {code:'S115-001',date:1150305,sex:'女',birth:1050101,school:'示範國小',consent:'已同意並採檢',ldl:172},
+ {code:'S115-001-F',date:1150320,sex:'男',birth:700101,school:'成人家屬',consent:'已同意並採檢',ldl:181},
+ {code:'S115-001-M',date:1150320,sex:'女',birth:720101,school:'成人家屬',consent:'同意待採檢',ldl:118},
+ {code:'S115-002',date:1150305,sex:'男',birth:1050202,school:'示範國小',consent:'同意待採檢',ldl:154},
+ {code:'C115-001',date:1150611,sex:'男',birth:1020303,school:'示範國中',consent:'已同意並採檢',ldl:190},
+ {code:'C115-001-S1',date:1150702,sex:'女',birth:1060404,school:'示範國小',consent:'未同意/婉拒',ldl:''},
+ {code:'A115-001',date:1150818,sex:'女',birth:650505,school:'',consent:'已同意並採檢',ldl:205}],voided:[],dirty:0};
+let mem={};
+function load(){let s=null;try{s=localStorage.getItem(key())}catch{storeOK=false;s=mem[key()]}
+  try{db=s?JSON.parse(s):null}catch{db=null}
+  if(!db)db=demo?structuredClone(DEMO):{rows:[],voided:[],dirty:0}}
+function store(){const s=JSON.stringify(db);mem[key()]=s;try{localStorage.setItem(key(),s);storeOK=true}catch{storeOK=false}}
+function say(t,c=''){const m=$('msg');m.textContent=t;m.className='msg '+c;m.hidden=!t}
+const today=()=>toRoc(new Date());
+const press=(box,v)=>box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+
+function plan(){ // 目前表單會得到的代碼
+  if(editing)return{code:editing};
+  if(!src)return{error:'請先選個案來源',short:'請選來源'};
+  const d=parseRoc($('date').value);
+  if(rel){const i=$('index').value.trim().toUpperCase();
+    if(!i)return{error:'請選擇這位家屬的指標學童',short:`${src}___-___-${rel}`};
+    const p=parseCode(i);if(!p||p.rel||p.src!==src||!db.rows.some(r=>r.code===i))return{error:`在${SRC[src].n}名單中找不到指標學童 ${i}`,short:'查無代碼',field:'hIndex'};
+    const n=nextFamilyCode(db,i,rel);if(n.error)return{...n,short:'已編碼'};
+    return d?n:{error:'請填寫正確的收案日期',short:n.code}}
+  if(!d)return{error:'請填寫正確的收案日期',short:`${src}___-___`};
+  const n=nextIndexCode(db,src,rocYear(d));return n.error?{...n,short:'號碼已滿'}:n;
+}
+function hints(){
+  const h=(id,v,bad)=>{$(id).textContent=v;$(id).classList.toggle('bad',!!bad)};
+  const dv=$('date').value.trim(),d=parseRoc(dv),bv=$('birth').value.trim(),b=parseRoc(bv),l=$('ldl').value.trim();
+  let e='';
+  if(dv&&!d)h('hDate',e='日期格式不對，請輸入民國年月日',1);
+  else if(d>today())h('hDate',e='收案日期不能晚於今天',1);
+  else if(editing&&d&&!parseCode(editing).rel&&rocYear(d)!==parseCode(editing).year)h('hDate',e=`代碼年度是民國 ${parseCode(editing).year} 年，收案日期須在同一年。年度編錯請作廢後重新收案`,1);
+  else h('hDate',rocText(d));
+  if(bv&&!b)h('hBirth',e=e||'出生日期格式不對，請輸入民國年月日',1),$('hBirth').textContent='日期格式不對，請輸入民國年月日';
+  else if(b&&d&&b>d)h('hBirth',e=e||'出生日期不能晚於收案日期',1),$('hBirth').textContent='出生日期不能晚於收案日期';
+  else h('hBirth',b?rocText(b)+(d?`，收案時 ${Math.floor((d-b)/10000)} 歲`:''):'');
+  const n=Number(l);if(l&&!(n>0&&n<=1000)){h('hLdl','請輸入 1000 以內的數字',1);e=e||'初篩 LDL-C 請輸入 1000 以內的數字'}else h('hLdl','');
+  return e;
+}
+function draw(){
+  press($('src'),src);press($('rel'),rel);
+  $('fsRel').hidden=src==='A'||!src||!!editing;$('fsSrc').hidden=!!editing;
+  $('rel').firstElementChild.textContent=src==='C'?'孩童':'學童';
+  $('lIndex').hidden=!rel||!!editing||src==='A';
+  $('sex').disabled=(editing?parseCode(editing).rel:rel).match(/^[FM]/)!=null;
+  const p=plan();hints();
+  $('code').textContent=p.code||p.short;
+  $('codeLabel').textContent=editing?'正在編輯（代碼不會改變）':'這位個案的代碼會是';
+  const c=p.code&&parseCode(p.code);
+  $('parts').textContent=c?`${c.src}　${SRC[c.src].n}\n${p3(c.year)}　${c.rel?'指標學童的收案年度':'民國收案年度'}\n${p3(c.serial)}　當年度流水號`+(c.rel?`\n${c.rel}　${REL[c.rel[0]]}`:''):p.error||'';
+  if(rel){const i=parseCode($('index').value.trim().toUpperCase());$('hIndex').textContent=p.error&&!/日期/.test(p.error)?p.error:i&&!i.rel?`這個家庭已編碼：${db.rows.filter(r=>parseCode(r.code).index===i.index).map(r=>r.code.slice(9)||SRC[i.src].child).join('、')}`:''}
+  $('save').textContent=editing?'儲存修改':'確認編碼';$('formTitle').textContent=editing?'編輯個案資料':'新個案收案';
+  $('cancelEdit').hidden=!editing;
+}
+function lists(){
+  $('indexList').innerHTML=src&&src!=='A'?sortRows(db.rows).filter(r=>r.code[0]===src&&!parseCode(r.code).rel).reverse().map(r=>`<option value="${r.code}">${esc([r.sex,r.birth,r.school].filter(Boolean).join('・'))}</option>`).join(''):'';
+  $('schoolList').innerHTML=[...new Set(db.rows.map(r=>r.school).filter(s=>s&&s!=='成人家屬'))].map(s=>`<option value="${esc(s)}">`).join('');
+}
+function table(){
+  const n=k=>db.rows.filter(r=>!k||r.code[0]===k).length;
+  $('tabs').innerHTML=[['','全部'],['S','學校篩檢'],['C','門診篩檢'],['A','門診成人']].map(([k,t])=>`<button data-v="${k}" aria-pressed="${tab===k}">${t} ${n(k)}</button>`).join('');
+  const ys=[...new Set(db.rows.map(r=>rocYear(r.date)))].sort((a,b)=>b-a),fy=$('fy').value;
+  $('fy').innerHTML='<option value="">全部年度</option>'+ys.map(y=>`<option value="${y}">民國 ${y} 年</option>`).join('');$('fy').value=ys.includes(+fy)?fy:'';
+  const q=$('q').value.trim().toUpperCase();
+  const v=sortRows(db.rows).filter(r=>(!tab||r.code[0]===tab)&&(!$('fy').value||rocYear(r.date)==$('fy').value)&&(!$('fm').value||missing(r).length)&&(!q||[r.code,r.school,r.birth].join(' ').toUpperCase().includes(q)));
+  $('list').innerHTML=v.length?`<div class="scroll"><table><thead><tr>${['個案代碼','身分角色','收案日期','性別','生日','學校／學籍','同意狀態','初篩 LDL-C','待補',''].map(t=>`<th>${t}</th>`).join('')}</tr></thead><tbody>${v.slice(0,shown).map(r=>{const p=parseCode(r.code);return`<tr class="${p.rel?'fam':''}"><td class="name">${r.code}</td><td>${roleOf(p.src,p.rel)}</td><td>${r.date}</td><td>${esc(r.sex)}</td><td>${r.birth}</td><td>${esc(r.school)}</td><td>${esc(r.consent)}</td><td>${r.ldl}</td><td class="miss">${missing(r).join('、')}</td><td><button class="link" data-edit="${r.code}">編輯</button>${p.rel||p.src==='A'?'':`<button class="link" data-fam="${r.code}">加家屬</button>`}<button class="link bad" data-void="${r.code}">作廢</button></td></tr>`}).join('')}</tbody></table></div>${v.length>shown?`<p style="margin-top:12px"><button id="more">再顯示 200 筆（共 ${v.length} 筆）</button></p>`:''}`
+   :`<p class="empty">${db.rows.length?'沒有符合條件的個案。':'還沒有個案。已有收案資料時，請先按「匯入既有 Excel」，流水號才會接續下去。'}</p>`;
+  $('pending').textContent=db.rows.length&&!demo?(db.dirty?`有 ${db.dirty} 筆變更還沒匯出備份`:'所有資料都已匯出備份'):'';
+  $('demoBar').hidden=!demo;$('bClear').textContent=demo?'重設示範資料':'清除這台電腦的資料';$('storeBar').hidden=storeOK;$('bDemo').hidden=demo;$('bExport').disabled=!db.rows.length;
+}
+function all(){lists();draw();table()}
+function clearForm(keep){for(const i of ['birth','sex','consent','ldl','index'])$(i).value='';if(!keep||rel)$('school').value='';if(!dateTouched)$('date').value=today();dupOK=''}
+function setRel(v){const was=rel;rel=v;$('sex').value=v==='F'?'男':v==='M'?'女':(was==='F'||was==='M')?'':$('sex').value;if(v==='F'||v==='M')$('school').value='成人家屬';else if($('school').value==='成人家屬')$('school').value='';dupOK=''}
+function family(code,r){stopEdit();src=code[0];setRel(r);$('index').value=code;$('done').hidden=true;all();$('work').scrollIntoView({block:'start'});$('birth').focus({preventScroll:true})}
+function stopEdit(){if(!editing)return;editing=null;rel='';$('school').value='';dateTouched=false;clearForm()}
+function done(r){
+  const p=parseCode(r.code),d=$('done');
+  const fam=p.src==='A'?'':['F','M','S'].filter(k=>k==='S'||!db.rows.some(x=>x.code===`${p.index}-${k}`)).map(k=>`<button data-fam="${p.index}" data-rel="${k}">${p.rel?'再':''}加${REL[k]}</button>`).join('');
+  d.innerHTML=`<div class="row"><span>編碼完成</span><strong>${r.code}</strong><span>${roleOf(p.src,p.rel)}</span><button data-copy="${r.code}">複製代碼</button>${fam}<button class="link" data-undo="${r.code}">復原這筆</button></div>`;d.hidden=false}
+$('src').onclick=e=>{const b=e.target.closest('button');if(!b)return;src=b.dataset.v;setRel('');$('index').value='';$('done').hidden=true;say('');all()};
+$('rel').onclick=e=>{const b=e.target.closest('button');if(!b)return;setRel(b.dataset.v);all()};
+$('form').oninput=e=>{if(e.target.id==='date')dateTouched=true;dupOK='';draw()};
+for(const i of ['date','birth'])$(i).onblur=()=>{const d=parseRoc($(i).value);if(d)$(i).value=d};
+$('form').onsubmit=e=>{e.preventDefault();
+  load(); // 另一個分頁可能剛編過碼，先讀最新資料
+  if(!editing&&!dateTouched)$('date').value=today();
+  const p=plan(),bad=p.error||hints();if(bad){draw();return say(bad,'e')}
+  if(!$('date').value.trim())return say('請填寫收案日期','e');
+  const l=$('ldl').value.trim();
+  const r={code:p.code,date:parseRoc($('date').value),sex:$('sex').value,birth:parseRoc($('birth').value)||'',school:$('school').value.trim(),consent:$('consent').value,ldl:l===''?'':Number(l)};
+  if(editing){const i=db.rows.findIndex(x=>x.code===editing);if(i<0){stopEdit();all();return say('這筆個案已被刪除，未儲存修改','e')}
+    db.rows[i]=r;db.dirty++;store();stopEdit();all();return say(`${r.code} 的資料已更新`)}
+  if(db.rows.length>=LIMIT)return say(`已達工作簿的 ${LIMIT} 名個案上限`,'e');
+  const same=!rel&&r.birth&&r.sex&&db.rows.filter(x=>!parseCode(x.code).rel&&x.birth===r.birth&&x.sex===r.sex);
+  if(same&&same.length&&dupOK!==r.code){dupOK=r.code;all();return say(`可能重複收案：${same.map(x=>x.code).join('、')} 的性別和生日相同。確定是不同人，請再按一次「確認編碼」。`,'w')}
+  db.voided=db.voided.filter(c=>c!==r.code);db.rows.push(r);db.dirty++;store();lastAdded=r.code;
+  say('');clearForm(true);if(rel)setRel('');all();done(r);$('done').scrollIntoView({block:'nearest'});
+};
+$('cancelEdit').onclick=()=>{stopEdit();say('');all()};
+document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+  if(d.fam)family(d.fam,d.rel||(['F','M'].find(k=>!db.rows.some(r=>r.code===`${d.fam}-${k}`))||'S'));
+  else if(d.copy){try{await navigator.clipboard.writeText(d.copy);t.textContent='已複製'}catch{t.textContent='請手動選取代碼複製'}}
+  else if(d.undo){load();if(d.undo===lastAdded&&!db.rows.some(r=>r.code.startsWith(d.undo+'-'))){db.rows=db.rows.filter(r=>r.code!==d.undo);db.dirty++;store();$('done').hidden=true;say(`已復原，${d.undo} 可以重新使用`)}else say('這筆之後已有新的編碼，請改在名單中作廢','e');all()}
+  else if(d.edit){const r=db.rows.find(x=>x.code===d.edit);if(!r)return;editing=r.code;src='';rel='';for(const k of FIELDS)$(k).value=r[k];const fr=parseCode(r.code).rel;if(fr==='F'||fr==='M')$('sex').value=fr==='F'?'男':'女';dateTouched=true;$('done').hidden=true;say('');all();$('work').scrollIntoView({block:'start'})}
+  else if(d.void){const fam=db.rows.filter(r=>r.code.startsWith(d.void+'-'));
+    if(fam.length)return ask('這位個案還有家屬',`<p>請先作廢家屬：${fam.map(r=>r.code).join('、')}</p>`,[]);
+    ask(`作廢 ${d.void}？`,`<p>資料會刪除且無法復原。${/-[FM]$/.test(d.void)?'日後可重新為這位家屬編碼。':'這個號碼之後不會再使用，避免和已寄出的檢體或表單混淆。'}</p>`,[['作廢',()=>{load();if(!db.rows.some(r=>r.code===d.void))return all();db.rows=db.rows.filter(r=>r.code!==d.void);if(!db.voided.includes(d.void))db.voided.push(d.void);db.dirty++;store();if(editing===d.void)stopEdit();$('done').hidden=true;all();say(`${d.void} 已作廢`)},1]])}
+  else if(t.id==='more'){shown+=200;table()}
+});
+function ask(title,html,acts){const g=$('dlg');g.innerHTML=`<h2>${esc(title)}</h2>${html}<div class="row" style="margin-top:18px;justify-content:flex-end"><button data-i="-1">${acts.length?'取消':'知道了'}</button>${acts.map((a,i)=>`<button class="${a[2]?'':'pri'}" data-i="${i}">${esc(a[0])}</button>`).join('')}</div>`;
+  g.onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;g.close();acts[b.dataset.i]?.[1]()};g.showModal()}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.v;shown=200;table()}};
+$('q').oninput=$('fy').onchange=$('fm').onchange=()=>{shown=200;table()};
+$('bExport').onclick=async()=>{load();const b=$('bExport');b.disabled=true;b.textContent='產生中…';
+  try{const data=await buildXlsx(db),name=`${demo?'示範_':''}個案收案編碼_${today()}.xlsx`,blob=new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    if(window.claude?.use){const dl=await window.claude.use('downloads');if(!dl)throw new Error('這個試看頁面無法下載，請改用 HTML 檔');await dl.save({filename:name,data:blob})}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
+    db.dirty=0;store();say(`已匯出 ${db.rows.length} 位個案：${name}`)}
+  catch(x){say('匯出沒有完成：'+(x.message||x),'e')}
+  b.textContent='匯出 Excel';table()};
+$('bImport').onclick=()=>$('file').click();
+$('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;say(`正在讀取 ${f.name}…`);await new Promise(r=>setTimeout(r,30));
+  try{const x=await readXlsx(await f.arrayBuffer());load();say('');
+    const cur=new Map(db.rows.map(r=>[r.code,r])),add=x.rows.filter(r=>!cur.has(r.code)&&!db.voided.includes(r.code)),dead=x.rows.filter(r=>!cur.has(r.code)&&db.voided.includes(r.code));
+    const diff=x.rows.filter(r=>cur.has(r.code)&&FIELDS.some(k=>r[k]!==cur.get(r.code)[k])),same=x.rows.length-add.length-diff.length-dead.length;
+    if(db.rows.length+add.length>LIMIT)return say(`匯入後會超過 ${LIMIT} 名個案上限，未匯入`,'e');
+    const ul=(t,a)=>a.length?`<p style="margin-top:12px"><b>${t}</b></p><ul>${a.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`:'';
+    const go=over=>()=>{load();const m=new Map(db.rows.map(r=>[r.code,r]));let n=0;for(const r of add)if(!m.has(r.code)){m.set(r.code,r);n++}if(over)for(const r of diff){m.set(r.code,r);n++}
+      db.rows=[...m.values()];db.voided=[...new Set([...db.voided,...x.voided.filter(c=>!m.has(c))])];db.dirty+=n;store();stopEdit();all();say(`已匯入：新增 ${add.length} 位${over?`，更新 ${diff.length} 位`:''}`)};
+    ask(`匯入 ${f.name}`,`<p>新增 ${add.length} 位，相同 ${same} 位，內容不同 ${diff.length} 位，略過 ${x.skip.length+dead.length} 列。</p>`+
+      ul('代碼相同但內容不同（可能是兩台電腦編到同一號，請先確認是不是同一人）',diff.map(r=>`${r.code}：${FIELDS.filter(k=>r[k]!==cur.get(r.code)[k]).map(k=>`${FN[k]} 本機「${cur.get(r.code)[k]}」/ Excel「${r[k]}」`).join('；')}`))+
+      ul('略過的資料',[...x.skip,...dead.map(r=>`${r.code} 已在這台電腦作廢`)])+ul('提醒',x.warn),
+      diff.length?[['不同處以 Excel 為準',go(true),1],['只加入新個案',go(false)]]:add.length||x.voided.length?[['匯入',go(false)]]:[]);
+  }catch(x){say('無法匯入：'+(x.message||x)+'。請確認是 .xlsx 檔，且有「個案主檔」工作表。','e')}};
+function mode(d){demo=d;editing=null;src='';rel='';dateTouched=false;tab='';$('school').value='';$('done').hidden=true;$('q').value='';load();clearForm();say('');all()}
+$('bDemo').onclick=()=>mode(true);$('bDemoOff').onclick=()=>{mode(false);history.replaceState(null,'',location.pathname+location.search)};
+$('bClear').onclick=()=>ask(demo?'重設示範資料？':'清除這台電腦的收案資料？',demo?'<p>示範資料會回到最初的樣子。</p>':`<p>${db.rows.length} 位個案會從這個瀏覽器刪除，無法復原。${db.dirty?`<b>其中有 ${db.dirty} 筆變更還沒匯出。</b>`:''}請先匯出 Excel；下次收案前匯入同一份檔案，流水號才會接續。</p>`,[['清除',()=>{db=null;mem={};try{localStorage.removeItem(key())}catch{}mode(demo)},1]]);
+addEventListener('storage',e=>{if(e.key===key()){load();all()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dateTouched&&!editing){$('date').value=today();draw()}});
+load();store();$('date').value=today();all();
+}
+</script>
+</body>
+</html>
